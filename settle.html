@@ -837,56 +837,10 @@
     .result-vendor { width: 100%; margin-left: 0; }
     .mismatch-table { font-size: 12px; }
   }
-  /* ── 입점사 계좌 파일 패널 ── */
-  .acct-panel {
-    display: block;
-    margin-top: 18px;
-    border: 1.5px dashed var(--line);
-    border-radius: 10px;
-    background: var(--bg-elev);
-    padding: 18px 20px;
-    box-shadow: var(--shadow-sm);
-    cursor: pointer;
-    transition: all 0.15s;
-  }
-  .acct-panel:hover {
-    border-color: var(--accent);
-    background: color-mix(in srgb, var(--accent-soft) 25%, var(--bg-elev));
-  }
-  .acct-panel.dragover {
-    border-color: var(--accent);
-    background: var(--accent-soft);
-    transform: scale(1.005);
-  }
-  .acct-head {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 20px;
-    flex-wrap: wrap;
-  }
-  .acct-head strong { font-size: 15px; }
-  .acct-tag {
-    display: inline-block;
-    margin-left: 6px;
-    padding: 1px 7px;
-    border-radius: 999px;
-    background: var(--bg-soft);
-    color: var(--ink-muted);
-    font-size: 11px;
-    vertical-align: 2px;
-  }
-  .acct-desc {
-    margin-top: 6px;
-    color: var(--ink-muted);
-    font-size: 12.5px;
-    line-height: 1.6;
-    max-width: 620px;
-  }
-  .acct-file-btn {
-    flex-shrink: 0;
-    cursor: pointer;
-  }
+  .acct-box{margin-bottom:14px}
+  .acct-box .acct-map{margin-top:0;padding:14px 16px;border:1px solid var(--line);border-radius:8px;background:var(--bg-elev)}
+  .acct-box .acct-table{background:var(--bg-elev)}
+  /* ── 계좌 표 ── */
   .acct-map {
     margin-top: 16px;
     padding-top: 16px;
@@ -984,6 +938,10 @@
     <span class="cfg-status" id="cfgStatus">아직 안 올림</span>
     <input type="file" id="cfgInput" accept=".xlsx,.xls,.txt" hidden>
   </label>
+  <div class="acct-box">
+    <div id="acctMapping" hidden></div>
+    <div id="acctResult"></div>
+  </div>
 
   <div class="card vendor-config" id="vendorConfig">
     <div class="vendor-config-head" id="vendorConfigToggle">
@@ -1019,23 +977,6 @@
     <input type="file" id="fileInput" accept=".xlsx,.xls,.txt" multiple>
   </label>
 
-  <label class="acct-panel" id="acctPanel" for="acctInput">
-    <div class="acct-head">
-      <div>
-        <strong>입점사 계좌 파일</strong><span class="acct-tag">선택</span>
-        <div class="acct-desc">
-          수수료율 열이 없는 계좌 파일을 따로 올릴 때 쓰는 칸이에요. 설정 파일에 계좌가 없는 입점사만 여기서 찾아 <b>은행 · 계좌번호</b> 칸을 채웁니다.
-          한 번 올린 뒤 <b>설정 파일 내려받기</b>를 누르면 계좌까지 설정 파일 하나에 담깁니다.
-          이 파일도 브라우저 안에서만 읽고 <b>어디에도 저장하거나 전송하지 않습니다.</b>
-          <br><span style="color:var(--ink-muted); font-size:11.5px;">여기로 파일을 끌어다 놓거나, 우측 버튼으로 선택하세요.</span>
-        </div>
-      </div>
-      <span class="btn btn-ghost acct-file-btn">계좌 파일 선택</span>
-      <input type="file" id="acctInput" accept=".xlsx,.xls,.csv" hidden>
-    </div>
-    <div id="acctMapping" hidden></div>
-    <div id="acctResult"></div>
-  </label>
 </section>
 
 <!-- Step 3: File list & verify -->
@@ -2130,7 +2071,7 @@ function toggleFix(resultIdx, issueIdx) {
 
 
 // ============================================================
-// 입점사 계좌 파일 (브라우저 안에서만 처리 · 저장/전송 없음)
+// 설정 파일 읽기 · 입점사 계좌 (브라우저 안에서만 처리 · 저장/전송 없음)
 // ============================================================
 let _acctRows = [];      // 시트 원본 행 (배열의 배열)
 let _acctHeaderRow = -1; // 헤더로 판단한 행 번호
@@ -2182,7 +2123,7 @@ async function handleAccountFile(file) {
     const sheet = wb.Sheets[wb.SheetNames[0]];
     const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: null, raw: false });
     if (!rows || rows.length === 0) {
-      toast('계좌 파일에서 데이터를 찾지 못했습니다');
+      toast('설정 파일에서 데이터를 찾지 못했습니다');
       return;
     }
     _acctRows = rows;
@@ -2194,10 +2135,10 @@ async function handleAccountFile(file) {
     renderAccountResult();
     toast(n > 0
       ? '설정 파일을 읽었습니다 · 입점사 ' + n + '개 (수수료율·계좌)'
-      : '계좌 파일을 읽었습니다 · ' + file.name);
+      : '수수료율 열을 찾지 못했습니다. 위쪽 칸에서 수수료율 열을 골라주세요');
   } catch (e) {
     console.error(e);
-    toast('계좌 파일을 읽지 못했습니다: ' + e.message);
+    toast('설정 파일을 읽지 못했습니다: ' + e.message);
   }
 }
 
@@ -2414,12 +2355,12 @@ function renderAccountResult() {
     if (!acc) {
       missCount++;
       html += '<tr class="miss"><td>' + escapeHtml(v.name) + '</td>'
-        + '<td colspan="3" style="color:var(--ink-muted)">계좌 파일에서 못 찾았습니다</td>'
+        + '<td colspan="3" style="color:var(--ink-muted)">설정 파일에 계좌가 없습니다</td>'
         + '<td><span class="acct-badge miss">사이트에서 확인</span></td></tr>';
       return;
     }
     let badge;
-    if (acc.match === 'settings') badge = '<span class="acct-badge ok">설정 파일</span>';
+    if (acc.match === 'settings') badge = '<span class="acct-badge ok">확인</span>';
     else if (acc.match === 'exact') badge = '<span class="acct-badge ok">이름 일치</span>';
     else if (acc.match === 'alias') badge = '<span class="acct-badge ok">별칭 일치</span>';
     else badge = '<span class="acct-badge fuzzy">비슷한 이름: ' + escapeHtml(acc.rawName) + '</span>';
@@ -2441,50 +2382,6 @@ function renderAccountResult() {
   box.innerHTML = html;
 }
 
-// 계좌 파일 입력 연결 (파일 선택 + 드래그앤드랍)
-(function () {
-  const acctInput = document.getElementById('acctInput');
-  if (acctInput) {
-    acctInput.addEventListener('change', e => {
-      const f = e.target.files && e.target.files[0];
-      handleAccountFile(f);
-      acctInput.value = '';
-    });
-  }
-  const acctPanel = document.getElementById('acctPanel');
-  if (acctPanel) {
-    ['dragenter', 'dragover'].forEach(evt => {
-      acctPanel.addEventListener(evt, e => {
-        e.preventDefault();
-        e.stopPropagation();
-        acctPanel.classList.add('dragover');
-      });
-    });
-    ['dragleave', 'drop'].forEach(evt => {
-      acctPanel.addEventListener(evt, e => {
-        e.preventDefault();
-        e.stopPropagation();
-        acctPanel.classList.remove('dragover');
-      });
-    });
-    acctPanel.addEventListener('drop', e => {
-      const files = e.dataTransfer && e.dataTransfer.files;
-      if (!files || files.length === 0) return;
-      const f = files[0];
-      if (!/\.(xlsx|xls|csv)$/i.test(f.name)) {
-        toast('엑셀/CSV 파일만 가능합니다');
-        return;
-      }
-      handleAccountFile(f);
-    });
-    // 패널 안의 라벨/인풋에서 발생한 click 이벤트가 다시 패널로 올라와
-    // 파일창이 두 번 뜨는 걸 방지 (버튼 클릭도 하나로)
-    acctPanel.addEventListener('click', e => {
-      // 매핑 영역의 select/옵션 등 상호작용 요소는 그대로 두기
-      if (e.target.closest('select, option, button, a, input, .acct-table')) return;
-    });
-  }
-})();
 
 // ============================================================
 // Settlement Excel export (송금용 양식)
@@ -2554,7 +2451,7 @@ async function exportSettlement() {
     cell.border = baseBorder;
   });
 
-  // 정산금액이 큰 순으로 정렬 + 계좌 파일에서 은행/계좌번호 채우기
+  // 정산금액이 큰 순으로 정렬 + 설정 파일에서 은행/계좌번호 채우기
   const exportRows = validResults.map(r => {
     const origIdx = _lastResults.indexOf(r);
     const eff = getEffectiveTotals(r, origIdx);
