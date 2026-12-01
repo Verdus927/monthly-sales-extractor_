@@ -1,0 +1,2657 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<title>입점사 정산 검증 · 베스트꽃자재연구소</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+<style>
+  :root {
+    --bg: #F5F7FA;
+    --bg-elev: #ffffff;
+    --bg-soft: #EEF1F5;
+    --ink: #222B36;
+    --ink-soft: #3d4754;
+    --ink-muted: #67717E;
+    --line: #DFE3E9;
+    --line-soft: #EBEEF2;
+    --accent: #223B65;
+    --accent-soft: #EDF2F9;
+    --warn: #C54B4B;
+    --warn-soft: #FBECEC;
+    --warn-bg: #FDF6F6;
+    --info: #4067A8;
+    --shadow-sm: 0 1px 2px rgba(26, 22, 17, 0.04);
+    --shadow-md: 0 4px 12px rgba(26, 22, 17, 0.06);
+    --serif: 'Pretendard', '맑은 고딕', 'Malgun Gothic', sans-serif;
+    --sans: 'Pretendard', '맑은 고딕', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, sans-serif;
+    --mono: 'JetBrains Mono', ui-monospace, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body { min-height: 100vh; }
+
+  /* 상단 메뉴 · 머리글 (월간 매출 보고서와 같은 모양) */
+  .topnav{display:flex;gap:4px;justify-content:center;flex-wrap:wrap;background:#16294a;padding:8px 12px}
+  .topnav a{color:#c9d3e6;text-decoration:none;font-size:13px;padding:5px 14px;border-radius:99px}
+  .topnav a:hover{background:rgba(255,255,255,.1);color:#fff}
+  .topnav a.on{background:#fff;color:#223B65;font-weight:700}
+  .site-head{background:#223B65;color:#fff;text-align:center;padding:22px 16px}
+  .site-head h1{margin:0;font-size:21px;font-weight:700}
+  .site-head p{margin:6px 0 0;font-size:12.5px;opacity:.85}
+
+  /* 설정 파일 패널 */
+  .cfg-panel{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:16px 20px;margin-bottom:14px;
+    background:var(--bg-elev);border:1.5px dashed var(--line);border-radius:10px;cursor:pointer;transition:all .15s}
+  .cfg-panel:hover,.cfg-panel.dragover{border-color:var(--accent);background:var(--accent-soft)}
+  .cfg-panel .cfg-text{flex:1;min-width:240px;font-size:13px;color:var(--ink-muted);line-height:1.6}
+  .cfg-panel .cfg-text strong{color:var(--ink);font-size:14px}
+  .cfg-status{font-size:12px;border-radius:99px;padding:3px 12px;background:var(--warn-soft);color:var(--warn);white-space:nowrap}
+  .cfg-status.ok{background:#E6F3EC;color:#22865B}
+  .dirty-note{margin-top:12px;font-size:12.5px;color:#B97B17;background:#FFF4DF;padding:8px 12px;border-radius:6px}
+
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 32px 32px 80px;
+  }
+
+  /* Header */
+  header {
+    margin-bottom: 48px;
+    padding-bottom: 32px;
+    border-bottom: 1px solid var(--line);
+    position: relative;
+  }
+  header::before {
+    content: "";
+    position: absolute;
+    bottom: -1px; left: 0;
+    width: 80px;
+    height: 2px;
+    background: var(--accent);
+  }
+  header .eyebrow {
+    font-family: var(--mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    color: var(--ink-muted);
+    margin-bottom: 12px;
+  }
+  header h1 {
+    font-family: var(--serif);
+    font-size: 38px;
+    font-weight: 700;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+    line-height: 1.15;
+    margin-bottom: 8px;
+  }
+  header h1 .accent {
+    color: var(--accent);
+  }
+  header .desc {
+    color: var(--ink-soft);
+    font-size: 15px;
+    max-width: 640px;
+  }
+
+  /* Section */
+  section { margin-bottom: 40px; }
+
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .section-head .num {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink-muted);
+    letter-spacing: 0.05em;
+  }
+  .section-head h2 {
+    font-family: var(--serif);
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--ink);
+    letter-spacing: -0.005em;
+  }
+  .section-head .meta {
+    font-size: 13px;
+    color: var(--ink-muted);
+    margin-left: auto;
+  }
+
+  /* Card */
+  .card {
+    background: var(--bg-elev);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 24px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  /* Vendor config */
+  .vendor-config { padding: 0; }
+  .vendor-config-head {
+    padding: 18px 24px;
+    border-bottom: 1px solid var(--line-soft);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    user-select: none;
+  }
+  .vendor-config-head .title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-weight: 500;
+  }
+  .vendor-config-head .count {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--ink-muted);
+    background: var(--bg-soft);
+    padding: 2px 8px;
+    border-radius: 3px;
+  }
+  .vendor-config-head .toggle {
+    color: var(--ink-muted);
+    transition: transform 0.2s;
+  }
+  .vendor-config.collapsed .toggle { transform: rotate(-90deg); }
+  .vendor-config.collapsed .vendor-config-body { display: none; }
+  .vendor-config-body { padding: 20px 24px 24px; }
+
+  .vendor-list {
+    display: grid;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .vendor-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.4fr) 110px 32px;
+    gap: 8px;
+    align-items: center;
+  }
+  .vendor-row input {
+    border: 1px solid var(--line);
+    background: var(--bg);
+    padding: 8px 12px;
+    font-size: 14px;
+    font-family: var(--sans);
+    color: var(--ink);
+    border-radius: 3px;
+    transition: border-color 0.15s;
+    min-width: 0;
+  }
+  .vendor-row input.rate-input {
+    font-family: var(--mono);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .vendor-row input.alias-input {
+    background: var(--bg-elev);
+    font-size: 13px;
+    color: var(--ink-soft);
+  }
+  .vendor-row input.alias-input::placeholder {
+    color: var(--ink-muted);
+    font-size: 12px;
+  }
+  .vendor-row input:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  .vendor-row .remove-btn {
+    background: none;
+    border: 1px solid var(--line);
+    color: var(--ink-muted);
+    width: 32px;
+    height: 32px;
+    border-radius: 3px;
+    cursor: pointer;
+    font-size: 16px;
+    transition: all 0.15s;
+  }
+  .vendor-row .remove-btn:hover {
+    border-color: var(--warn);
+    color: var(--warn);
+  }
+  .vendor-list-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.4fr) 110px 32px;
+    gap: 8px;
+    margin-bottom: 6px;
+    padding: 0 2px;
+    font-size: 11px;
+    font-family: var(--mono);
+    color: var(--ink-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .vendor-list-header span:nth-child(3) { text-align: right; padding-right: 12px; }
+
+  .config-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  /* Buttons */
+  .btn {
+    font-family: var(--sans);
+    font-size: 14px;
+    padding: 8px 16px;
+    border-radius: 3px;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: all 0.15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn-ghost {
+    background: transparent;
+    color: var(--ink-soft);
+    border-color: var(--line);
+  }
+  .btn-ghost:hover {
+    background: var(--bg-soft);
+    border-color: var(--ink-muted);
+    color: var(--ink);
+  }
+  .btn-primary {
+    background: var(--ink);
+    color: var(--bg);
+    border-color: var(--ink);
+  }
+  .btn-primary:hover {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .btn-primary:disabled {
+    background: var(--ink-muted);
+    border-color: var(--ink-muted);
+    cursor: not-allowed;
+  }
+  .btn-sm {
+    font-size: 12px;
+    padding: 4px 10px;
+  }
+
+  /* Drop zone */
+  .dropzone {
+    display: block;
+    border: 2px dashed var(--line);
+    background: var(--bg-elev);
+    border-radius: 4px;
+    padding: 56px 24px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+  }
+  .dropzone:hover, .dropzone.dragover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .dropzone .icon {
+    font-size: 40px;
+    margin-bottom: 12px;
+    color: var(--ink-muted);
+  }
+  .dropzone.dragover .icon { color: var(--accent); }
+  .dropzone .primary-text {
+    font-family: var(--serif);
+    font-size: 18px;
+    color: var(--ink);
+    margin-bottom: 6px;
+  }
+  .dropzone .secondary-text {
+    font-size: 13px;
+    color: var(--ink-muted);
+  }
+  .dropzone input[type="file"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+    opacity: 0;
+  }
+
+  /* File list */
+  .file-list {
+    display: grid;
+    gap: 8px;
+  }
+  .file-row {
+    display: grid;
+    grid-template-columns: 1fr 220px auto;
+    gap: 16px;
+    align-items: center;
+    padding: 14px 18px;
+    background: var(--bg-elev);
+    border: 1px solid var(--line);
+    border-radius: 3px;
+  }
+  .file-row .file-name {
+    font-size: 14px;
+    color: var(--ink);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .file-row .file-name .file-icon {
+    color: var(--ink-muted);
+    margin-right: 8px;
+  }
+  .file-row select {
+    font-family: var(--sans);
+    font-size: 13px;
+    padding: 7px 10px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    border-radius: 3px;
+    color: var(--ink);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .file-row select:focus { outline: none; border-color: var(--accent); }
+  .file-row select.unmatched {
+    border-color: var(--warn);
+    background: var(--warn-bg);
+    color: var(--warn);
+    font-weight: 500;
+    box-shadow: 0 0 0 2px var(--warn-soft);
+  }
+  .file-row select.unmatched:focus {
+    border-color: var(--warn);
+    box-shadow: 0 0 0 2px var(--warn-soft);
+  }
+  .file-row .remove-file {
+    background: none;
+    border: none;
+    color: var(--ink-muted);
+    cursor: pointer;
+    font-size: 18px;
+    padding: 4px 8px;
+    transition: color 0.15s;
+  }
+  .file-row .remove-file:hover { color: var(--warn); }
+
+  .verify-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 20px;
+    align-items: center;
+  }
+
+  /* Results */
+  .result-card {
+    background: var(--bg-elev);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    margin-bottom: 16px;
+    overflow: hidden;
+  }
+  .result-card.match { border-left: 3px solid var(--accent); }
+  .result-card.mismatch { border-left: 3px solid var(--warn); }
+  .result-card.error { border-left: 3px solid #aaa; }
+
+  .result-head {
+    padding: 18px 24px;
+    border-bottom: 1px solid var(--line-soft);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .result-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 3px 8px;
+    border-radius: 3px;
+  }
+  .result-status.match { background: var(--accent-soft); color: var(--accent); }
+  .result-status.mismatch { background: var(--warn-soft); color: var(--warn); }
+  .result-status.error { background: #eee; color: #666; }
+  .result-title {
+    font-family: var(--serif);
+    font-size: 20px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .result-vendor {
+    font-size: 13px;
+    color: var(--ink-muted);
+    margin-left: auto;
+  }
+  .result-vendor strong { color: var(--ink); font-weight: 500; }
+
+  .result-body { padding: 20px 24px 24px; }
+
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1px;
+    background: var(--line-soft);
+    border: 1px solid var(--line-soft);
+    margin-bottom: 16px;
+  }
+  .summary-cell {
+    background: var(--bg-elev);
+    padding: 14px 16px;
+  }
+  .summary-cell .label {
+    font-size: 11px;
+    color: var(--ink-muted);
+    margin-bottom: 4px;
+    font-family: var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .summary-cell .value {
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .summary-cell .value .unit {
+    font-size: 12px;
+    color: var(--ink-muted);
+    margin-left: 2px;
+    font-weight: 400;
+  }
+
+  .mismatch-section {
+    margin-top: 20px;
+  }
+  .mismatch-section h4 {
+    font-family: var(--serif);
+    font-size: 16px;
+    font-weight: 500;
+    margin-bottom: 12px;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .mismatch-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .mismatch-table th {
+    text-align: left;
+    font-weight: 500;
+    color: var(--ink-muted);
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--line);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-family: var(--mono);
+    background: var(--bg-soft);
+  }
+  .mismatch-table th.num { text-align: right; }
+  .mismatch-table td {
+    padding: 10px;
+    border-bottom: 1px solid var(--line-soft);
+    vertical-align: top;
+  }
+  .mismatch-table td.num {
+    text-align: right;
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+  }
+  .mismatch-table tr:last-child td { border-bottom: none; }
+  .mismatch-table tr:hover td { background: rgba(45, 90, 79, 0.02); }
+  .mismatch-table .row-ref {
+    font-family: var(--mono);
+    color: var(--info);
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .mismatch-table .product-name {
+    color: var(--ink);
+    max-width: 240px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13px;
+  }
+  .mismatch-table .order-num-clickable {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--info);
+    cursor: pointer;
+    display: inline-block;
+    padding: 1px 6px;
+    margin: 0 -6px 3px;
+    border-radius: 2px;
+    transition: background 0.15s;
+    border: 1px solid transparent;
+  }
+  .mismatch-table .order-num-clickable:hover {
+    background: var(--bg-soft);
+    border-color: var(--line);
+  }
+  .mismatch-table .order-num-clickable::before {
+    content: "📋 ";
+    opacity: 0.4;
+    font-size: 10px;
+  }
+  .mismatch-table .order-num-clickable:hover::before { opacity: 1; }
+
+  /* Highlighted "correct commission" column */
+  .mismatch-table th.correct-header {
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .mismatch-table td.correct-cell {
+    background: var(--accent-soft);
+    border-left: 2px solid var(--accent);
+    border-right: 1px solid var(--accent-soft);
+    white-space: nowrap;
+  }
+  .mismatch-table .correct-amount {
+    font-weight: 700;
+    font-size: 16px;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+  }
+  .mismatch-table .correct-amount .unit {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--accent);
+    margin-left: 1px;
+  }
+  .mismatch-table .inline-copy-btn {
+    background: rgba(255,255,255,0.6);
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    cursor: pointer;
+    font-size: 11px;
+    padding: 2px 7px;
+    margin-left: 8px;
+    border-radius: 3px;
+    transition: all 0.15s;
+    font-family: var(--sans);
+    vertical-align: middle;
+  }
+  .mismatch-table .inline-copy-btn:hover {
+    background: var(--accent);
+    color: white;
+  }
+  .mismatch-table .inline-copy-btn.copied {
+    background: var(--accent);
+    color: white;
+  }
+
+  .mismatch-table td.recorded-cell {
+    color: var(--ink-muted);
+    font-size: 13px;
+  }
+  .mismatch-table .diff-cell {
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+  .mismatch-table .diff-negative { color: var(--warn); }
+  .mismatch-table .diff-positive { color: var(--info); }
+
+  .rate-note {
+    font-size: 11px;
+    color: var(--warn);
+    background: var(--warn-soft);
+    display: inline-block;
+    padding: 1px 7px;
+    border-radius: 2px;
+    margin-top: 4px;
+    font-family: var(--mono);
+  }
+
+  /* Notice: 파일 율은 다르나 금액 정상 (참고 항목) */
+  .notice-section {
+    margin-top: 18px;
+    padding: 14px 16px;
+    background: var(--accent-soft);
+    border: 1px solid var(--accent);
+    border-radius: 4px;
+  }
+  .notice-head {
+    font-size: 13px;
+    color: var(--accent);
+    margin-bottom: 12px;
+    font-weight: 500;
+  }
+  .notice-head strong { font-weight: 700; }
+  .notice-head .notice-sub {
+    font-size: 11px;
+    color: var(--ink-muted);
+    font-weight: 400;
+  }
+  .notice-table { background: transparent; }
+  .notice-table th { background: rgba(255, 255, 255, 0.55); }
+  .notice-table tr:hover td { background: rgba(45, 90, 79, 0.04); }
+  .notice-row .notice-rate {
+    color: var(--warn);
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+  }
+  .notice-row .notice-ok {
+    color: var(--accent);
+    font-weight: 600;
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Fix button + fixed row */
+  .mismatch-table .fix-btn {
+    font-family: var(--sans);
+    font-size: 11px;
+    padding: 4px 8px;
+    border-radius: 3px;
+    cursor: pointer;
+    border: 1px solid var(--line);
+    background: var(--bg-elev);
+    color: var(--ink-soft);
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .mismatch-table .fix-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .mismatch-table tr.fixed td {
+    background: rgba(45, 90, 79, 0.06) !important;
+  }
+  .mismatch-table tr.fixed .recorded-cell {
+    text-decoration: line-through;
+    text-decoration-color: var(--ink-muted);
+  }
+  .mismatch-table tr.fixed .diff-cell {
+    color: var(--ink-muted);
+    text-decoration: line-through;
+  }
+  .mismatch-table .fix-btn.applied {
+    background: var(--accent);
+    color: white;
+    border-color: var(--accent);
+    font-weight: 500;
+  }
+  .mismatch-table .fix-btn.applied:hover {
+    background: var(--ink);
+    border-color: var(--ink);
+  }
+
+  /* Result-level actions row (export, etc.) */
+  .results-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+    padding: 16px 20px;
+    background: var(--bg-elev);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+  }
+  .results-actions .info {
+    font-size: 13px;
+    color: var(--ink-soft);
+    flex: 1;
+  }
+  .results-actions .info strong { color: var(--ink); }
+  .results-actions .btn {
+    flex-shrink: 0;
+  }
+  .settle-month {
+    flex-shrink: 0;
+    text-align: right;
+  }
+  .settle-month label {
+    display: block;
+    font-size: 11.5px;
+    color: var(--ink-muted);
+    margin-bottom: 4px;
+  }
+  .settle-month input {
+    font-family: var(--sans);
+    font-size: 13px;
+    padding: 6px 8px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--bg-elev);
+    color: var(--ink);
+  }
+
+  .copy-btn-row {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 16px;
+  }
+
+  /* Empty state */
+  .empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--ink-muted);
+    font-size: 14px;
+  }
+
+  /* Toast */
+  #toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(100px);
+    background: var(--ink);
+    color: var(--bg);
+    padding: 10px 20px;
+    border-radius: 3px;
+    font-size: 13px;
+    transition: transform 0.25s ease;
+    z-index: 100;
+    pointer-events: none;
+    box-shadow: var(--shadow-md);
+  }
+  #toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* Hidden helper */
+  [hidden] { display: none !important; }
+
+  /* Footer */
+  footer {
+    margin-top: 64px;
+    padding-top: 24px;
+    border-top: 1px solid var(--line);
+    font-size: 12px;
+    color: var(--ink-muted);
+    text-align: center;
+    line-height: 1.7;
+  }
+  footer code {
+    font-family: var(--mono);
+    background: var(--bg-soft);
+    padding: 1px 6px;
+    border-radius: 2px;
+    font-size: 11px;
+  }
+
+  @media (max-width: 720px) {
+    .container { padding: 32px 20px 64px; }
+    header h1 { font-size: 28px; }
+    .file-row { grid-template-columns: 1fr; gap: 8px; }
+    .vendor-list-header { display: none; }
+    .vendor-row {
+      grid-template-columns: 1fr 80px 32px;
+      grid-template-areas:
+        "name rate remove"
+        "alias alias remove";
+      gap: 6px;
+    }
+    .vendor-row .name-input { grid-area: name; }
+    .vendor-row .rate-input { grid-area: rate; }
+    .vendor-row .alias-input { grid-area: alias; }
+    .vendor-row .remove-btn { grid-area: remove; align-self: start; }
+    .summary-grid { grid-template-columns: repeat(2, 1fr); }
+    .result-vendor { width: 100%; margin-left: 0; }
+    .mismatch-table { font-size: 12px; }
+  }
+  /* ── 입점사 계좌 파일 패널 ── */
+  .acct-panel {
+    display: block;
+    margin-top: 18px;
+    border: 1.5px dashed var(--line);
+    border-radius: 10px;
+    background: var(--bg-elev);
+    padding: 18px 20px;
+    box-shadow: var(--shadow-sm);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .acct-panel:hover {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent-soft) 25%, var(--bg-elev));
+  }
+  .acct-panel.dragover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    transform: scale(1.005);
+  }
+  .acct-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+  .acct-head strong { font-size: 15px; }
+  .acct-tag {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--bg-soft);
+    color: var(--ink-muted);
+    font-size: 11px;
+    vertical-align: 2px;
+  }
+  .acct-desc {
+    margin-top: 6px;
+    color: var(--ink-muted);
+    font-size: 12.5px;
+    line-height: 1.6;
+    max-width: 620px;
+  }
+  .acct-file-btn {
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+  .acct-map {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px dashed var(--line);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 18px;
+    align-items: flex-end;
+  }
+  .acct-map label {
+    display: block;
+    font-size: 11.5px;
+    color: var(--ink-muted);
+    margin-bottom: 4px;
+  }
+  .acct-map select {
+    font-family: var(--sans);
+    font-size: 13px;
+    padding: 6px 8px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--bg-elev);
+    color: var(--ink);
+    max-width: 190px;
+  }
+  .acct-table {
+    width: 100%;
+    margin-top: 16px;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .acct-table th {
+    text-align: left;
+    padding: 7px 10px;
+    background: var(--bg-soft);
+    color: var(--ink-soft);
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    border-bottom: 1px solid var(--line);
+  }
+  .acct-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--line-soft);
+    vertical-align: middle;
+  }
+  .acct-table td.acct-num {
+    font-family: var(--mono);
+    font-size: 12.5px;
+  }
+  .acct-table tr.miss td {
+    background: var(--warn-bg);
+  }
+  .acct-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 11.5px;
+    white-space: nowrap;
+  }
+  .acct-badge.ok { background: var(--accent-soft); color: var(--accent); }
+  .acct-badge.fuzzy { background: var(--bg-soft); color: var(--ink-muted); }
+  .acct-badge.miss { background: var(--warn-soft); color: var(--warn); }
+  .acct-note {
+    margin-top: 12px;
+    font-size: 12.5px;
+    color: var(--ink-muted);
+  }
+</style>
+</head>
+<body>
+<nav class="topnav"><a href="index.html">📊 월간 매출 보고서</a><a href="vat.html">🧾 자사상품 매출 집계</a><a href="settle.html" class="on">🧮 입점사 정산 검증</a></nav>
+<div class="site-head">
+  <h1>입점사 정산 검증</h1>
+  <p>베스트꽃자재연구소 · 입점사별 정산 엑셀을 넣으면 수수료율 기준으로 주문건별·합계가 맞는지 확인하고 송금용 엑셀을 만들어요</p>
+</div>
+
+<div class="container">
+
+<!-- Step 1: Vendor configuration -->
+<section>
+  <div class="section-head">
+    <span class="num">01</span>
+    <h2>입점사 수수료율</h2>
+    <span class="meta">설정 파일을 올리면 채워집니다</span>
+  </div>
+
+  <label class="cfg-panel" id="cfgPanel" for="cfgInput">
+    <div class="cfg-text">
+      <strong>설정 파일 (입점사정산_설정.txt)</strong><br>
+      입점사·수수료율·검색어·계좌가 들어 있는 파일이에요. 정산할 때마다 여기로 끌어다 놓거나 클릭해서 올려주세요.<br>
+      파일은 이 브라우저 안에서만 읽고 어디에도 올라가지 않아요. 창을 닫으면 사라집니다.
+    </div>
+    <span class="cfg-status" id="cfgStatus">아직 안 올림</span>
+    <input type="file" id="cfgInput" accept=".txt" hidden>
+  </label>
+
+  <div class="card vendor-config" id="vendorConfig">
+    <div class="vendor-config-head" id="vendorConfigToggle">
+      <div class="title">
+        <span>등록된 입점사</span>
+        <span class="count" id="vendorCount">0개</span>
+      </div>
+      <div class="toggle">▼</div>
+    </div>
+    <div class="vendor-config-body">
+      <div class="vendor-list" id="vendorList"></div>
+      <div class="config-actions">
+        <button class="btn btn-ghost btn-sm" onclick="addVendor()">+ 입점사 추가</button>
+        <button class="btn btn-ghost btn-sm" onclick="downloadSettings()">⚙️ 설정 파일 내려받기</button>
+      </div>
+      <div class="dirty-note" id="dirtyNote" hidden>입점사나 수수료율을 바꿨어요. 다음 달에도 쓰려면 <b>설정 파일 내려받기</b>로 새 파일을 받아 기존 파일 대신 보관하세요.</div>
+    </div>
+  </div>
+</section>
+
+<!-- Step 2: File drop -->
+<section>
+  <div class="section-head">
+    <span class="num">02</span>
+    <h2>엑셀 파일 업로드</h2>
+    <span class="meta">여러 파일 한 번에 가능</span>
+  </div>
+
+  <label class="dropzone" id="dropzone" for="fileInput">
+    <div class="icon">⤓</div>
+    <div class="primary-text">파일을 여기로 끌어다 놓으세요</div>
+    <div class="secondary-text">또는 클릭해서 선택 · .xlsx · 여러 개 동시 가능 · 설정 파일(.txt)도 같이 넣어도 돼요</div>
+    <input type="file" id="fileInput" accept=".xlsx,.xls,.txt" multiple>
+  </label>
+
+  <label class="acct-panel" id="acctPanel" for="acctInput">
+    <div class="acct-head">
+      <div>
+        <strong>입점사 계좌 파일</strong><span class="acct-tag">선택</span>
+        <div class="acct-desc">
+          설정 파일에 계좌가 없는 입점사만 이 파일에서 찾아 <b>은행 · 계좌번호</b> 칸을 채웁니다.
+          한 번 올린 뒤 <b>설정 파일 내려받기</b>를 누르면 계좌까지 설정 파일에 담겨서, 다음부터는 이 파일 없이 설정 파일 하나로 됩니다.
+          이 파일도 브라우저 안에서만 읽고 <b>어디에도 저장하거나 전송하지 않습니다.</b>
+          <br><span style="color:var(--ink-muted); font-size:11.5px;">여기로 파일을 끌어다 놓거나, 우측 버튼으로 선택하세요.</span>
+        </div>
+      </div>
+      <span class="btn btn-ghost acct-file-btn">계좌 파일 선택</span>
+      <input type="file" id="acctInput" accept=".xlsx,.xls,.csv" hidden>
+    </div>
+    <div id="acctMapping" hidden></div>
+    <div id="acctResult"></div>
+  </label>
+</section>
+
+<!-- Step 3: File list & verify -->
+<section id="filesSection" hidden>
+  <div class="section-head">
+    <span class="num">03</span>
+    <h2>입점사 매칭</h2>
+    <span class="meta">파일별로 입점사를 선택해주세요</span>
+  </div>
+
+  <div class="file-list" id="fileList"></div>
+
+  <div class="verify-actions">
+    <button class="btn btn-primary" id="verifyAllBtn" onclick="verifyAll()">전체 검증 실행</button>
+    <button class="btn btn-ghost" onclick="clearFiles()">전체 지우기</button>
+  </div>
+</section>
+
+<!-- Step 4: Results -->
+<section id="resultsSection" hidden>
+  <div class="section-head">
+    <span class="num">04</span>
+    <h2>검증 결과</h2>
+    <span class="meta" id="resultsMeta"></span>
+  </div>
+
+  <div id="resultsList"></div>
+</section>
+
+<footer>
+  <div>계산 규칙: <code>입점수수료 = 총상품금액 × 고정 수수료율</code> · <code>총정산금액 = 총상품금액 − 입점수수료 − 쿠폰업체부담 + 정산배송비</code></div>
+  <div style="margin-top:8px">배송비 행은 "실결제금액" 값을 정산배송비로 집계 · 합계 행은 제외 · 허용 오차 ±1원</div>
+  <div style="margin-top:8px">수수료율·계좌는 이 페이지에 들어 있지 않고 설정 파일에만 보관됩니다</div>
+</footer>
+
+</div>
+
+<div id="toast"></div>
+
+<script>
+'use strict';
+
+// ============================================================
+// State
+// ============================================================
+const STORAGE_KEY = 'busarmoll_settlement_vendors_v1';
+let vendors = [];
+let pendingFiles = []; // [{id, file, fileName, vendorName?, parsed?}]
+let nextFileId = 1;
+let _lastResults = []; // verification results
+let _fixedIssues = {}; // { resultIdx: Set<issueIdx> } - issues marked as "정상 수수료 적용"
+
+// ============================================================
+// 입점사 설정 (설정 파일 .txt 로만 들어옴 · 페이지에 기본값 없음)
+// ============================================================
+const SETTINGS_FILENAME = '입점사정산_설정.txt';
+let _settingsLoaded = false;
+let _settingsDirty = false;
+
+// 설정 파일 한 줄 = 입점사명 | 수수료율 | 검색어 | 은행 | 계좌번호
+function parseSettingsText(text) {
+  const list = [];
+  String(text).replace(/^﻿/, '').split(/\r?\n/).forEach(line => {
+    const t = line.trim();
+    if (!t || t.startsWith('#')) return;
+    const parts = (t.includes('|') ? t.split('|') : t.split('\t')).map(x => x.trim());
+    const name = parts[0] || '';
+    const rate = parseFloat(String(parts[1] || '').replace('%', ''));
+    if (!name || isNaN(rate)) return; // 제목 줄 등은 건너뜀
+    list.push({
+      name,
+      rate,
+      aliases: parts[2] || '',
+      bank: parts[3] || '',
+      account: parts[4] || ''
+    });
+  });
+  return list;
+}
+
+async function handleSettingsFile(file) {
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const list = parseSettingsText(text);
+    if (list.length === 0) {
+      toast('설정 파일에서 입점사를 찾지 못했습니다');
+      return;
+    }
+    vendors = list;
+    _settingsLoaded = true;
+    setDirty(false);
+    renderVendors();
+    // 아직 입점사가 안 정해진 파일은 다시 추정
+    pendingFiles.forEach(pf => { if (!pf.vendorName) pf.vendorName = guessVendorFromFilename(pf.fileName); });
+    renderFileList();
+    renderAccountResult();
+    updateSettingsStatus();
+    toast('설정 파일을 읽었습니다 · 입점사 ' + list.length + '개');
+  } catch (e) {
+    console.error(e);
+    toast('설정 파일을 읽지 못했습니다: ' + e.message);
+  }
+}
+
+function updateSettingsStatus() {
+  const el = document.getElementById('cfgStatus');
+  if (!el) return;
+  if (!_settingsLoaded) {
+    el.className = 'cfg-status';
+    el.textContent = '아직 안 올림';
+    return;
+  }
+  const withAcct = vendors.filter(v => v.account).length;
+  el.className = 'cfg-status ok';
+  el.textContent = '불러옴 · 입점사 ' + vendors.length + '개 · 계좌 ' + withAcct + '개';
+}
+
+function setDirty(v) {
+  _settingsDirty = v;
+  const n = document.getElementById('dirtyNote');
+  if (n) n.hidden = !v;
+}
+
+function cleanCell(s) {
+  return String(s == null ? '' : s).replace(/[|\r\n\t]/g, ' ').trim();
+}
+
+// 지금 화면의 입점사 + (계좌 파일에서 찾은) 계좌를 설정 파일로 내려받기
+function downloadSettings() {
+  syncVendorsFromDOM();
+  const list = vendors.filter(v => v.name);
+  const lines = [
+    '# 입점사 정산 설정 파일 (입점사 정산 검증 페이지용)',
+    '# 수수료율과 계좌가 들어 있어요. 깃허브나 단체 대화방에 올리지 말고 내 컴퓨터에만 보관하세요.',
+    '# 한 줄에 입점사 하나, 칸은 | 로 구분. # 으로 시작하는 줄은 설명이라 읽지 않아요.',
+    '# 입점사명 | 수수료율(%) | 검색어(쉼표로 구분) | 은행 | 계좌번호',
+    ''
+  ];
+  let withAcct = 0;
+  list.forEach(v => {
+    const acc = lookupAccount(v);
+    const bank = acc ? (acc.bank || '') : '';
+    const account = acc ? (acc.account || '') : '';
+    if (account) withAcct++;
+    lines.push([v.name, v.rate, v.aliases || '', bank, account].map(cleanCell).join(' | '));
+  });
+  const blob = new Blob(['﻿' + lines.join('\r\n') + '\r\n'], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = SETTINGS_FILENAME;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setDirty(false);
+  toast('설정 파일을 내려받았습니다 · 입점사 ' + list.length + '개 · 계좌 ' + withAcct + '개. 기존 파일 대신 보관하세요');
+}
+
+// 화면 입력값을 vendors 에 반영 (은행·계좌는 화면에 없으므로 기존 값 유지)
+function syncVendorsFromDOM() {
+  const rows = document.querySelectorAll('.vendor-row');
+  if (rows.length === 0) return;
+  const collected = [];
+  rows.forEach((row, i) => {
+    const prev = vendors[i] || {};
+    const name = row.querySelector('.name-input').value;
+    const aliasEl = row.querySelector('.alias-input');
+    const aliases = aliasEl ? aliasEl.value : '';
+    const rate = parseFloat(row.querySelector('.rate-input').value);
+    collected.push({
+      name: name.trim(),
+      aliases: aliases.trim(),
+      rate: isNaN(rate) ? 6.6 : rate,
+      bank: prev.bank || '',
+      account: prev.account || ''
+    });
+  });
+  vendors = collected;
+}
+
+function applyVendorEdits() {
+  syncVendorsFromDOM();
+  setDirty(true);
+  refreshVendorDropdowns();
+  renderAccountResult();
+}
+
+function addVendor() {
+  syncVendorsFromDOM();
+  vendors.push({ name: '', rate: 6.6, aliases: '', bank: '', account: '' });
+  setDirty(true);
+  renderVendors();
+  const inputs = document.querySelectorAll('.name-input');
+  if (inputs.length) inputs[inputs.length - 1].focus();
+}
+
+function removeVendor(idx) {
+  syncVendorsFromDOM();
+  vendors.splice(idx, 1);
+  setDirty(true);
+  renderVendors();
+  refreshVendorDropdowns();
+  renderAccountResult();
+}
+
+function renderVendors() {
+  const list = document.getElementById('vendorList');
+  list.innerHTML = '';
+
+  if (vendors.length > 0) {
+    const headerRow = document.createElement('div');
+    headerRow.className = 'vendor-list-header';
+    headerRow.innerHTML = `
+      <span>입점사명</span>
+      <span>검색어 (쉼표 구분, 선택)</span>
+      <span>수수료율 %</span>
+      <span></span>
+    `;
+    list.appendChild(headerRow);
+  }
+
+  vendors.forEach((v, idx) => {
+    const row = document.createElement('div');
+    row.className = 'vendor-row';
+    row.innerHTML = `
+      <input class="name-input" type="text" placeholder="입점사명" value="${escapeHtml(v.name)}" onchange="applyVendorEdits()">
+      <input class="alias-input" type="text" placeholder="예: 목동, 데코, MDECO" value="${escapeHtml(v.aliases || '')}" onchange="applyVendorEdits()">
+      <input class="rate-input" type="number" step="0.1" min="0" max="100" placeholder="0.0" value="${v.rate}" onchange="applyVendorEdits()">
+      <button class="remove-btn" title="삭제" onclick="removeVendor(${idx})">×</button>
+    `;
+    list.appendChild(row);
+  });
+  if (vendors.length === 0) {
+    list.innerHTML = '<div class="empty-state" style="padding:20px">설정 파일을 올리면 입점사 목록이 채워집니다. 처음이면 "+ 입점사 추가"로 직접 넣고 설정 파일을 내려받아 보관하세요.</div>';
+  }
+  document.getElementById('vendorCount').textContent = vendors.length + '개';
+}
+
+// ============================================================
+// File dropzone
+// ============================================================
+const dropzone = document.getElementById('dropzone');
+const fileInput = document.getElementById('fileInput');
+
+['dragenter', 'dragover'].forEach(evt => {
+  dropzone.addEventListener(evt, e => {
+    e.preventDefault();
+    e.stopPropagation();
+    dropzone.classList.add('dragover');
+  });
+});
+['dragleave', 'drop'].forEach(evt => {
+  dropzone.addEventListener(evt, e => {
+    e.preventDefault();
+    e.stopPropagation();
+    dropzone.classList.remove('dragover');
+  });
+});
+dropzone.addEventListener('drop', e => {
+  const files = Array.from(e.dataTransfer.files);
+  handleFiles(files);
+});
+fileInput.addEventListener('change', e => {
+  const files = Array.from(e.target.files);
+  handleFiles(files);
+  fileInput.value = '';
+});
+
+function handleFiles(files) {
+  const txt = files.find(f => /\.txt$/i.test(f.name));
+  if (txt) handleSettingsFile(txt);
+  const xlsxFiles = files.filter(f => /\.(xlsx|xls)$/i.test(f.name));
+  if (xlsxFiles.length === 0) {
+    if (!txt) toast('엑셀 파일(.xlsx) 또는 설정 파일(.txt)만 가능합니다');
+    return;
+  }
+  xlsxFiles.forEach(f => {
+    const guessedVendor = guessVendorFromFilename(f.name);
+    pendingFiles.push({
+      id: nextFileId++,
+      file: f,
+      fileName: f.name,
+      vendorName: guessedVendor || ''
+    });
+  });
+  renderFileList();
+  if (xlsxFiles.length > 0) {
+    toast(xlsxFiles.length + '개 파일 추가됨');
+  }
+}
+
+function guessVendorFromFilename(name) {
+  // Normalize: strip 주식회사/(주)/㈜ markers and punctuation/whitespace
+  const normalize = s => String(s)
+    .replace(/\(주\)|주식회사|㈜/g, '')
+    .replace(/[\s()._\-,]/g, '')
+    .toLowerCase();
+
+  const normFile = normalize(name);
+
+  for (const v of vendors) {
+    if (!v.name) continue;
+
+    // 1. Try matching the vendor name itself (normalized)
+    const normVendor = normalize(v.name);
+    if (normVendor && normVendor.length >= 2 && normFile.includes(normVendor)) {
+      return v.name;
+    }
+
+    // 2. Try matching any alias (split by , or ，)
+    if (v.aliases) {
+      const aliasList = String(v.aliases)
+        .split(/[,，]/)
+        .map(a => a.trim())
+        .filter(a => a.length > 0);
+      for (const alias of aliasList) {
+        const normAlias = normalize(alias);
+        if (normAlias && normAlias.length >= 2 && normFile.includes(normAlias)) {
+          return v.name;
+        }
+      }
+    }
+  }
+  return '';
+}
+
+function renderFileList() {
+  const list = document.getElementById('fileList');
+  const section = document.getElementById('filesSection');
+
+  if (pendingFiles.length === 0) {
+    section.hidden = true;
+    return;
+  }
+  section.hidden = false;
+  list.innerHTML = '';
+
+  pendingFiles.forEach(pf => {
+    const row = document.createElement('div');
+    row.className = 'file-row';
+    row.dataset.fileId = pf.id;
+    const isUnmatched = !pf.vendorName;
+    row.innerHTML = `
+      <div class="file-name" title="${escapeHtml(pf.fileName)}">
+        <span class="file-icon">▤</span>${escapeHtml(pf.fileName)}
+      </div>
+      <select class="${isUnmatched ? 'unmatched' : ''}" onchange="setFileVendor(${pf.id}, this.value)">
+        <option value="">입점사 선택</option>
+        ${vendors.map(v => `<option value="${escapeHtml(v.name)}" ${v.name === pf.vendorName ? 'selected' : ''}>${escapeHtml(v.name)} (${v.rate}%)</option>`).join('')}
+      </select>
+      <button class="remove-file" title="제거" onclick="removeFile(${pf.id})">×</button>
+    `;
+    list.appendChild(row);
+  });
+}
+
+function refreshVendorDropdowns() {
+  renderFileList();
+}
+
+function setFileVendor(id, vendorName) {
+  const f = pendingFiles.find(x => x.id === id);
+  if (f) f.vendorName = vendorName;
+  // Toggle the unmatched class on the specific dropdown
+  const row = document.querySelector(`.file-row[data-file-id="${id}"]`);
+  if (row) {
+    const sel = row.querySelector('select');
+    if (sel) {
+      if (vendorName) sel.classList.remove('unmatched');
+      else sel.classList.add('unmatched');
+    }
+  }
+}
+
+function removeFile(id) {
+  pendingFiles = pendingFiles.filter(x => x.id !== id);
+  renderFileList();
+}
+
+function clearFiles() {
+  pendingFiles = [];
+  renderFileList();
+  document.getElementById('resultsSection').hidden = true;
+}
+
+// ============================================================
+// Excel parsing & verification
+// ============================================================
+const COLUMN_ALIASES = {
+  orderNum: ['주문번호'],
+  productName: ['상품명'],
+  status: ['주문상태'],
+  unitPrice: ['단가'],
+  quantity: ['주문수량'],
+  totalAmount: ['총상품금액'],
+  discount: ['할인금액'],
+  couponDiscount: ['쿠폰할인'],
+  couponRatio: ['쿠폰정산비율'],
+  paidAmount: ['실결제금액'],
+  rate: ['수수료율'],
+  commission: ['입점수수료'],
+  couponBurden: ['쿠폰 업체부담', '쿠폰업체부담'],
+  settlement: ['총정산금액']
+};
+
+function findColumnIndex(headers, aliases) {
+  for (let i = 0; i < headers.length; i++) {
+    const h = String(headers[i] ?? '').replace(/\s+/g, ' ').trim();
+    for (const a of aliases) {
+      if (h === a || h.replace(/\s+/g, '') === a.replace(/\s+/g, '')) return i;
+    }
+  }
+  return -1;
+}
+
+function parseRate(val) {
+  if (val == null || val === '') return null;
+  if (typeof val === 'number') return val;
+  const s = String(val).replace('%', '').trim();
+  const n = parseFloat(s);
+  return isNaN(n) ? null : n;
+}
+
+function parseNumber(val) {
+  if (val == null || val === '') return 0;
+  if (typeof val === 'number') return val;
+  const n = parseFloat(String(val).replace(/[,\s]/g, ''));
+  return isNaN(n) ? 0 : n;
+}
+
+async function parseFile(file) {
+  const buffer = await file.arrayBuffer();
+  const wb = XLSX.read(buffer, { type: 'array' });
+  const sheetName = wb.SheetNames[0];
+  const sheet = wb.Sheets[sheetName];
+  // raw: true is critical - we need actual numeric values like 1966.8,
+  // NOT display-formatted strings like "1,967" (which would lose the .8 fraction)
+  const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: null, raw: true });
+
+  if (rows.length < 2) throw new Error('데이터가 부족합니다');
+
+  const headers = rows[0];
+  const cols = {};
+  for (const key of Object.keys(COLUMN_ALIASES)) {
+    cols[key] = findColumnIndex(headers, COLUMN_ALIASES[key]);
+  }
+
+  const required = ['orderNum', 'productName', 'totalAmount', 'commission', 'settlement'];
+  for (const k of required) {
+    if (cols[k] === -1) {
+      throw new Error('필수 컬럼을 찾을 수 없습니다: ' + COLUMN_ALIASES[k][0]);
+    }
+  }
+
+  const records = [];
+  let totalDeliveryFee = 0; // sum of 배송비 (from 실결제금액 column of 배송비 rows)
+  for (let i = 1; i < rows.length; i++) {
+    const row = rows[i];
+    if (!row) continue;
+
+    const productName = String(row[cols.productName] ?? '').trim();
+    const orderNum = String(row[cols.orderNum] ?? '').trim();
+
+    // skip 합계 row
+    if (orderNum === '합계' || productName === '합계') continue;
+    // 배송비 row: collect delivery fee into totalDeliveryFee instead of adding to records
+    // The delivery fee is in the 실결제금액 column (or 총정산금액), not 총상품금액
+    if (productName === '배송비') {
+      const feeFromPaid = cols.paidAmount >= 0 ? parseNumber(row[cols.paidAmount]) : 0;
+      const feeFromSettle = parseNumber(row[cols.settlement]);
+      // Prefer 실결제금액; fall back to 총정산금액 if paid column is missing
+      totalDeliveryFee += (feeFromPaid || feeFromSettle || 0);
+      continue;
+    }
+    // skip empty rows
+    if (!productName && !orderNum) continue;
+
+    records.push({
+      excelRow: i + 1, // 1-indexed (header is row 1)
+      orderNum,
+      productName,
+      totalAmount: parseNumber(row[cols.totalAmount]),
+      paidAmount: cols.paidAmount >= 0 ? parseNumber(row[cols.paidAmount]) : null,
+      discount: cols.discount >= 0 ? parseNumber(row[cols.discount]) : 0,
+      couponDiscount: cols.couponDiscount >= 0 ? parseNumber(row[cols.couponDiscount]) : 0,
+      rateInFile: cols.rate >= 0 ? parseRate(row[cols.rate]) : null,
+      commission: parseNumber(row[cols.commission]),
+      couponBurden: cols.couponBurden >= 0 ? parseNumber(row[cols.couponBurden]) : 0,
+      settlement: parseNumber(row[cols.settlement])
+    });
+  }
+
+  return { records, totalDeliveryFee };
+}
+
+const TOLERANCE = 1; // ±1 won
+
+function verifyRecords(records, fixedRate, deliveryFee = 0) {
+  const rateDecimal = fixedRate / 100;
+  const issues = [];
+  const rateOkNotices = []; // 율은 기준과 다르나 금액은 정상인 참고 항목 (예: 0%로 등록 후 수동 보정)
+  let totalAmount = 0;
+  let sumCommissionFile = 0;     // Σ file's raw commission (with fractions)
+  let sumCommissionExpected = 0; // Σ raw expected commission (total × rate, NO per-row floor)
+  let sumSettlementFile = 0;     // Σ file's raw settlement
+  let sumSettlementExpected = 0; // Σ raw expected settlement
+  let totalCouponBurden = 0;
+
+  records.forEach(r => {
+    // RAW expected values (no per-row floor : site preserves fractions)
+    const expectedCommissionRaw = r.totalAmount * rateDecimal;
+    const expectedSettlementRaw = r.totalAmount - expectedCommissionRaw - r.couponBurden;
+    const fileCommissionRaw = r.commission; // already a number from parseNumber
+    const fileSettlementRaw = r.settlement;
+
+    // Per-row diff for issue detection: compare DISPLAYED (floored) commission per row
+    // This catches user-visible mistakes like 0% rate
+    const expectedCommissionDisplay = Math.floor(expectedCommissionRaw);
+    const fileCommissionDisplay = Math.floor(fileCommissionRaw);
+    const commissionDiff = fileCommissionDisplay - expectedCommissionDisplay;
+    const settlementDiff = Math.floor(fileSettlementRaw) - Math.floor(expectedSettlementRaw);
+
+    totalAmount += r.totalAmount;
+    sumCommissionFile += fileCommissionRaw;
+    sumCommissionExpected += expectedCommissionRaw;
+    sumSettlementFile += fileSettlementRaw;
+    sumSettlementExpected += expectedSettlementRaw;
+    totalCouponBurden += r.couponBurden;
+
+    const issueTypes = [];
+    if (Math.abs(commissionDiff) > TOLERANCE) issueTypes.push('commission');
+    if (Math.abs(settlementDiff) > TOLERANCE) issueTypes.push('settlement');
+    const rateMismatch = (r.rateInFile !== null && Math.abs(r.rateInFile - fixedRate) > 0.01);
+
+    if (issueTypes.length > 0) {
+      // 금액(수수료/정산금)이 틀린 진짜 불일치. 율도 다르면 부가 정보로 함께 표시
+      if (rateMismatch) issueTypes.push('rate');
+      issues.push({
+        ...r,
+        // Show floored values in the table (matches site display)
+        commission: fileCommissionDisplay,
+        settlement: Math.floor(fileSettlementRaw),
+        // Keep RAW values for accurate sum computation
+        commissionRaw: fileCommissionRaw,
+        settlementRaw: fileSettlementRaw,
+        expectedCommissionRaw,
+        expectedSettlementRaw,
+        expectedCommission: expectedCommissionDisplay,
+        expectedSettlement: Math.floor(expectedSettlementRaw),
+        commissionDiff,
+        settlementDiff,
+        issueTypes
+      });
+    } else if (rateMismatch) {
+      // 금액은 정상인데 파일의 수수료율만 기준과 다른 경우
+      // (입점사가 0%로 등록 후 정산 시 수동으로 금액을 보정한 케이스)
+      // → 불일치가 아닌 '참고' 항목으로 분리. 카드는 일치(초록) 상태 유지.
+      rateOkNotices.push({
+        excelRow: r.excelRow,
+        orderNum: r.orderNum,
+        productName: r.productName,
+        totalAmount: r.totalAmount,
+        rateInFile: r.rateInFile,
+        commission: fileCommissionDisplay
+      });
+    }
+  });
+
+  // Site-style totals: 위사 사이트의 합계 행 계산 방식
+  // - 수수료 합계 = ceil(원본 소수점 합) : 올림 (플랫폼 손해 안 보도록)
+  // - 정산금 합계 = 총상품금액 - 수수료 합계 - 쿠폰업체부담 + 정산배송비
+  //   (배송비는 입점사에게 그대로 지급되므로 정산금에 더함)
+  const commissionExpectedTotal = Math.ceil(sumCommissionExpected);
+  const commissionActualTotal = Math.ceil(sumCommissionFile);
+  const settlementExpectedTotal = totalAmount - commissionExpectedTotal - totalCouponBurden + deliveryFee;
+  const settlementActualTotal = totalAmount - commissionActualTotal - totalCouponBurden + deliveryFee;
+
+  return {
+    recordCount: records.length,
+    issueCount: issues.length,
+    issues,
+    rateOkCount: rateOkNotices.length,
+    rateOkNotices,
+    totals: {
+      totalAmount,
+      deliveryFee,
+      commissionExpected: commissionExpectedTotal,
+      commissionActual: commissionActualTotal,
+      settlementExpected: settlementExpectedTotal,
+      settlementActual: settlementActualTotal,
+      // Raw sums for use in getEffectiveTotals (when fixes are applied)
+      _rawSumCommissionFile: sumCommissionFile,
+      _rawSumCommissionExpected: sumCommissionExpected,
+      _rawSumSettlementFile: sumSettlementFile,
+      _rawSumSettlementExpected: sumSettlementExpected,
+      couponBurden: totalCouponBurden
+    }
+  };
+}
+
+async function verifyAll() {
+  // validate vendor selection
+  const missing = pendingFiles.filter(f => !f.vendorName);
+  if (missing.length > 0) {
+    toast(missing.length + '개 파일에 입점사를 선택해주세요');
+    return;
+  }
+  if (vendors.length === 0) {
+    toast('먼저 설정 파일을 올려주세요');
+    return;
+  }
+  syncVendorsFromDOM();
+
+  const btn = document.getElementById('verifyAllBtn');
+  btn.disabled = true;
+  btn.textContent = '검증 중...';
+
+  const results = [];
+  for (const pf of pendingFiles) {
+    const vendor = vendors.find(v => v.name === pf.vendorName);
+    if (!vendor) {
+      results.push({ file: pf, error: '입점사 수수료율을 찾을 수 없습니다' });
+      continue;
+    }
+    try {
+      const parsed = await parseFile(pf.file);
+      const verification = verifyRecords(parsed.records, vendor.rate, parsed.totalDeliveryFee);
+      results.push({ file: pf, vendor, verification });
+    } catch (err) {
+      results.push({ file: pf, vendor, error: err.message });
+    }
+  }
+
+  renderResults(results);
+
+  btn.disabled = false;
+  btn.textContent = '전체 검증 실행';
+}
+
+// ============================================================
+// Results rendering
+// ============================================================
+function fmtNum(n) {
+  if (n == null || isNaN(n)) return '-';
+  return Math.round(n).toLocaleString('ko-KR');
+}
+function fmtSigned(n) {
+  if (n == null || isNaN(n)) return '-';
+  const sign = n > 0 ? '+' : '';
+  return sign + Math.round(n).toLocaleString('ko-KR');
+}
+
+function renderResults(results) {
+  const section = document.getElementById('resultsSection');
+  const list = document.getElementById('resultsList');
+  const meta = document.getElementById('resultsMeta');
+
+  section.hidden = false;
+  list.innerHTML = '';
+
+  let matchCount = 0, mismatchCount = 0, errorCount = 0;
+  results.forEach(r => {
+    if (r.error) errorCount++;
+    else if (r.verification.issueCount === 0) matchCount++;
+    else mismatchCount++;
+  });
+  meta.textContent = `${results.length}개 파일 · 일치 ${matchCount} · 불일치 ${mismatchCount}` + (errorCount ? ` · 오류 ${errorCount}` : '');
+
+  results.forEach((r, idx) => {
+    list.appendChild(buildResultCard(r, idx));
+  });
+
+  // scroll to results
+  setTimeout(() => section.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+}
+
+function buildResultCard(r, idx) {
+  const card = document.createElement('div');
+  card.dataset.resultIdx = idx;
+
+  if (r.error) {
+    card.className = 'result-card error';
+    card.innerHTML = `
+      <div class="result-head">
+        <span class="result-status error">오류</span>
+        <div class="result-title">${escapeHtml(r.file.fileName)}</div>
+        <div class="result-vendor">${r.vendor ? escapeHtml(r.vendor.name) : ''}</div>
+      </div>
+      <div class="result-body">
+        <div style="color: var(--warn);">${escapeHtml(r.error)}</div>
+      </div>
+    `;
+    return card;
+  }
+
+  const v = r.verification;
+  const isMatch = v.issueCount === 0;
+  card.className = 'result-card ' + (isMatch ? 'match' : 'mismatch');
+
+  const head = document.createElement('div');
+  head.className = 'result-head';
+  head.innerHTML = `
+    <span class="result-status ${isMatch ? 'match' : 'mismatch'}">${isMatch ? '✓ 전체 일치' : '⚠ 불일치 ' + v.issueCount + '건'}</span>
+    <div class="result-title">${escapeHtml(r.file.fileName)}</div>
+    <div class="result-vendor"><strong>${escapeHtml(r.vendor.name)}</strong> · 수수료율 ${r.vendor.rate}% · ${v.recordCount}건</div>
+  `;
+  card.appendChild(head);
+
+  const body = document.createElement('div');
+  body.className = 'result-body';
+
+  // Get effective totals (= actual + adjustments for fixed issues)
+  const eff = getEffectiveTotals(r, idx);
+
+  // Summary grid - show effective values (what will be exported)
+  const summary = document.createElement('div');
+  summary.className = 'summary-grid';
+  const dFee = eff.deliveryFee || 0;
+  const deliveryCell = dFee > 0
+    ? `<div class="summary-cell">
+         <div class="label">정산배송비 (+)</div>
+         <div class="value">${fmtNum(dFee)}<span class="unit">원</span></div>
+       </div>`
+    : '';
+  summary.innerHTML = `
+    <div class="summary-cell">
+      <div class="label">총 상품금액</div>
+      <div class="value">${fmtNum(v.totals.totalAmount)}<span class="unit">원</span></div>
+    </div>
+    <div class="summary-cell">
+      <div class="label">수수료율 (기준)</div>
+      <div class="value">${r.vendor.rate}<span class="unit">%</span></div>
+    </div>
+    ${deliveryCell}
+    <div class="summary-cell">
+      <div class="label">정산금 (적용값)</div>
+      <div class="value" data-summary="settlement">${fmtNum(eff.settlementEffective)}<span class="unit">원</span></div>
+    </div>
+    <div class="summary-cell">
+      <div class="label">수수료 / 제일무역 매출</div>
+      <div class="value" data-summary="commission">${fmtNum(eff.commissionEffective)}<span class="unit">원</span></div>
+    </div>
+  `;
+  body.appendChild(summary);
+
+  // 참고 항목: 파일 율은 기준과 다르나 금액은 정상 (예: 0%로 등록 후 수동 보정)
+  // 불일치가 아니므로 카드는 일치(초록) 유지하되, 담당자가 알 수 있도록 별도 표기
+  if (v.rateOkCount > 0) {
+    const notice = document.createElement('div');
+    notice.className = 'notice-section';
+    notice.innerHTML = `
+      <div class="notice-head">ⓘ 파일 율은 기준과 다르나 금액 정상 <strong>${v.rateOkCount}건</strong> <span class="notice-sub">(입점사 0% 등록분을 정산 시 보정한 건으로 추정 · 검증 통과)</span></div>
+      <table class="mismatch-table notice-table">
+        <thead>
+          <tr>
+            <th style="width:70px">엑셀 행</th>
+            <th>주문번호 / 상품명</th>
+            <th class="num">총상품금액</th>
+            <th class="num">파일 율</th>
+            <th class="num">수수료 (정상)</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${v.rateOkNotices.map(n => buildNoticeRow(n)).join('')}
+        </tbody>
+      </table>
+    `;
+    body.appendChild(notice);
+  }
+
+  // If mismatches, show table
+  if (!isMatch) {
+    const ms = document.createElement('div');
+    ms.className = 'mismatch-section';
+    ms.innerHTML = `<h4>⚠ 불일치 항목 (${v.issueCount}건)</h4>`;
+
+    const table = document.createElement('table');
+    table.className = 'mismatch-table';
+    table.innerHTML = `
+      <thead>
+        <tr>
+          <th style="width:70px">엑셀 행</th>
+          <th>주문번호 / 상품명</th>
+          <th class="num">총상품금액</th>
+          <th class="num correct-header">★ 맞는 수수료</th>
+          <th class="num">기록</th>
+          <th class="num">차이</th>
+          <th style="width:130px">정산 적용</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${v.issues.map((iss, ii) => buildIssueRow(iss, idx, ii)).join('')}
+      </tbody>
+    `;
+    ms.appendChild(table);
+    body.appendChild(ms);
+  }
+
+  // Copy buttons
+  const copyRow = document.createElement('div');
+  copyRow.className = 'copy-btn-row';
+  copyRow.innerHTML = `
+    <button class="btn btn-ghost btn-sm" onclick='copyResult(${idx})'>📋 요약 복사</button>
+    ${!isMatch ? `<button class="btn btn-ghost btn-sm" onclick='copyMismatches(${idx})'>📋 불일치 목록 복사</button>` : ''}
+  `;
+  body.appendChild(copyRow);
+
+  card.appendChild(body);
+  return card;
+}
+
+function buildIssueRow(iss, resultIdx, issueIdx) {
+  // Show commission diff (actual - expected): negative when WE lost commission
+  const commDiff = iss.commissionDiff;
+  const diffClass = commDiff < 0 ? 'diff-negative' : 'diff-positive';
+
+  const isFixed = (_fixedIssues[resultIdx] && _fixedIssues[resultIdx].has(issueIdx)) || false;
+  const trClass = isFixed ? 'fixed' : '';
+
+  // Note for the rate-was-zero case (or any rate mismatch)
+  const rateNote = iss.rateInFile !== null && iss.issueTypes.includes('rate')
+    ? `<div class="rate-note">파일에 ${iss.rateInFile}%로 등록됨</div>`
+    : '';
+
+  // Settlement-only edge case: if commission matches but settlement doesn't (rare)
+  const settlementOnly = iss.issueTypes.includes('settlement') && !iss.issueTypes.includes('commission');
+  const settlementNote = settlementOnly
+    ? `<div class="rate-note" style="background:var(--warn-soft)">정산금 별도 차이: ${fmtSigned(iss.settlementDiff)}원</div>`
+    : '';
+
+  const fixBtn = isFixed
+    ? `<button class="fix-btn applied" onclick="toggleFix(${resultIdx}, ${issueIdx})" title="클릭하면 적용 취소">✓ 적용됨</button>`
+    : `<button class="fix-btn" onclick="toggleFix(${resultIdx}, ${issueIdx})" title="위사에 수수료 업데이트했음을 표시">정상 수수료 적용</button>`;
+
+  return `
+    <tr class="${trClass}" data-result-idx="${resultIdx}" data-issue-idx="${issueIdx}">
+      <td><span class="row-ref">${iss.excelRow}행</span></td>
+      <td>
+        <div class="order-num-clickable" onclick="copyText('${escapeHtml(iss.orderNum)}', this)" title="주문번호 복사">${escapeHtml(iss.orderNum)}</div>
+        <div class="product-name" title="${escapeHtml(iss.productName)}">${escapeHtml(iss.productName)}</div>
+        ${rateNote}
+        ${settlementNote}
+      </td>
+      <td class="num">${fmtNum(iss.totalAmount)}원</td>
+      <td class="num correct-cell">
+        <span class="correct-amount">${fmtNum(iss.expectedCommission)}<span class="unit">원</span></span>
+        <button class="inline-copy-btn" onclick="copyText('${iss.expectedCommission}', this)" title="수수료 복사">복사</button>
+      </td>
+      <td class="num recorded-cell">${fmtNum(iss.commission)}원</td>
+      <td class="num diff-cell ${diffClass}">${fmtSigned(commDiff)}원</td>
+      <td>${fixBtn}</td>
+    </tr>
+  `;
+}
+
+// 참고 항목 행: 파일 율은 다르나 금액은 정상인 건
+function buildNoticeRow(n) {
+  return `
+    <tr class="notice-row">
+      <td><span class="row-ref">${n.excelRow}행</span></td>
+      <td>
+        <div class="order-num-clickable" onclick="copyText('${escapeHtml(n.orderNum)}', this)" title="주문번호 복사">${escapeHtml(n.orderNum)}</div>
+        <div class="product-name" title="${escapeHtml(n.productName)}">${escapeHtml(n.productName)}</div>
+      </td>
+      <td class="num">${fmtNum(n.totalAmount)}원</td>
+      <td class="num"><span class="notice-rate">${n.rateInFile}%</span></td>
+      <td class="num"><span class="notice-ok">${fmtNum(n.commission)}원 ✓</span></td>
+    </tr>
+  `;
+}
+
+// ============================================================
+// Copy functions
+// ============================================================
+function renderResults(results) {
+  _lastResults = results;
+  _fixedIssues = {}; // reset on new verification
+  const section = document.getElementById('resultsSection');
+  const list = document.getElementById('resultsList');
+  const meta = document.getElementById('resultsMeta');
+
+  section.hidden = false;
+  list.innerHTML = '';
+
+  let matchCount = 0, mismatchCount = 0, errorCount = 0, rateOkTotal = 0;
+  results.forEach(r => {
+    if (r.error) { errorCount++; return; }
+    if (r.verification.issueCount === 0) matchCount++;
+    else mismatchCount++;
+    rateOkTotal += (r.verification.rateOkCount || 0);
+  });
+  meta.textContent = `${results.length}개 파일 · 일치 ${matchCount} · 불일치 ${mismatchCount}`
+    + (rateOkTotal ? ` · 참고 ${rateOkTotal}` : '')
+    + (errorCount ? ` · 오류 ${errorCount}` : '');
+
+  // Insert export action bar before result cards (only if at least one valid result)
+  const validCount = results.filter(r => !r.error).length;
+  if (validCount > 0) {
+    const actionBar = document.createElement('div');
+    actionBar.className = 'results-actions';
+    actionBar.innerHTML = `
+      <div class="info">
+        검증 완료된 <strong>${validCount}개 입점사</strong>의 정산 데이터를 엑셀로 추출합니다.<br>
+        <span style="color:var(--ink-muted); font-size:12px;">불일치 행에서 [정상 수수료 적용] 버튼을 누른 항목은 맞는 수수료로 반영됩니다.</span><br>
+        <span style="font-size:12px;">정산금액이 큰 순으로 정렬됩니다 · ${(() => { const miss = _lastResults.filter(x => !x.error && !lookupAccount(x.vendor)).length; return miss === 0 ? '은행/계좌번호 자동 입력됨' : '<b style="color:var(--warn)">계좌를 못 찾은 입점사 ' + miss + '곳은 은행/계좌번호가 빈칸으로 나갑니다</b>'; })()}</span>
+      </div>
+      <div class="settle-month">
+        <label for="settleMonthInput">정산 대상 월</label>
+        <input type="month" id="settleMonthInput" value="${_settleMonth || defaultSettleMonth()}" onchange="onSettleMonthChange(this.value)">
+      </div>
+      <button class="btn btn-primary" onclick="exportSettlement()">📊 엑셀파일 추출하기</button>
+    `;
+    list.appendChild(actionBar);
+  }
+
+  results.forEach((r, idx) => {
+    list.appendChild(buildResultCard(r, idx));
+  });
+
+  setTimeout(() => section.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+}
+
+function copyResult(idx) {
+  const r = _lastResults[idx];
+  if (!r || r.error) return;
+  const v = r.verification;
+  const isMatch = v.issueCount === 0;
+  const status = isMatch ? '✓ 전체 일치' : `⚠ 불일치 ${v.issueCount}건`;
+
+  let text = '';
+  text += `[${r.vendor.name}] ${r.file.fileName}\n`;
+  text += `${status} · 검증 ${v.recordCount}건\n`;
+  text += `─────────────────────\n`;
+  text += `총 상품금액: ${fmtNum(v.totals.totalAmount)}원\n`;
+  text += `수수료율: ${r.vendor.rate}% (고정)\n`;
+  text += `예상 수수료: ${fmtNum(v.totals.commissionExpected)}원\n`;
+  if ((v.totals.deliveryFee || 0) > 0) {
+    text += `정산배송비(+): ${fmtNum(v.totals.deliveryFee)}원\n`;
+  }
+  text += `예상 정산금: ${fmtNum(v.totals.settlementExpected)}원\n`;
+  if (v.rateOkCount > 0) {
+    text += `※ 파일 율은 다르나 금액 정상(보정 추정): ${v.rateOkCount}건\n`;
+  }
+  if (!isMatch) {
+    text += `─────────────────────\n`;
+    text += `기록된 수수료: ${fmtNum(v.totals.commissionActual)}원 (차이 ${fmtSigned(v.totals.commissionActual - v.totals.commissionExpected)}원)\n`;
+    text += `기록된 정산금: ${fmtNum(v.totals.settlementActual)}원 (차이 ${fmtSigned(v.totals.settlementActual - v.totals.settlementExpected)}원)\n`;
+  }
+  copyToClipboard(text);
+}
+
+function copyMismatches(idx) {
+  const r = _lastResults[idx];
+  if (!r || r.error || !r.verification.issues.length) return;
+  let text = `[${r.vendor.name}] ${r.file.fileName} - 불일치 ${r.verification.issueCount}건\n`;
+  text += `=================================\n\n`;
+  r.verification.issues.forEach(iss => {
+    text += `엑셀 ${iss.excelRow}행 | 주문번호: ${iss.orderNum}\n`;
+    text += `  상품: ${iss.productName}\n`;
+    text += `  총상품금액: ${fmtNum(iss.totalAmount)}원\n`;
+    if (iss.issueTypes.includes('rate') && iss.rateInFile !== null) {
+      text += `  파일 등록 수수료율: ${iss.rateInFile}% (정상: ${r.vendor.rate}%)\n`;
+    }
+    text += `  ★ 맞는 수수료: ${fmtNum(iss.expectedCommission)}원\n`;
+    text += `    현재 기록: ${fmtNum(iss.commission)}원 (차이 ${fmtSigned(iss.commissionDiff)}원)\n`;
+    text += `\n`;
+  });
+  copyToClipboard(text);
+}
+
+// ============================================================
+// Effective totals (with applied fixes) and fix toggling
+// ============================================================
+function getEffectiveTotals(result, resultIdx) {
+  const t = result.verification.totals;
+  const fixed = _fixedIssues[resultIdx] || new Set();
+
+  // Start with raw file sums (preserves fractions)
+  let rawCommission = t._rawSumCommissionFile;
+
+  // For each fixed issue: replace its file commission with the EXPECTED raw values
+  // (this is exactly what wisa would show after the user updates the rate on the site)
+  result.verification.issues.forEach((iss, ii) => {
+    if (fixed.has(ii)) {
+      rawCommission += (iss.expectedCommissionRaw - iss.commissionRaw);
+    }
+  });
+
+  // Apply site's asymmetric rounding rule:
+  //   수수료 합계 = ceil(raw sum)
+  //   정산금 합계 = 총상품금액 - 수수료 합계 - 쿠폰업체부담 + 정산배송비
+  //   (배송비는 입점사에게 그대로 지급)
+  const deliveryFee = t.deliveryFee || 0;
+  const commissionEffective = Math.ceil(rawCommission);
+  const settlementEffective = t.totalAmount - commissionEffective - t.couponBurden + deliveryFee;
+
+  return {
+    commissionEffective,
+    settlementEffective,
+    deliveryFee,
+    fixedCount: fixed.size
+  };
+}
+
+function toggleFix(resultIdx, issueIdx) {
+  if (!_fixedIssues[resultIdx]) _fixedIssues[resultIdx] = new Set();
+  const set = _fixedIssues[resultIdx];
+  const wasFixed = set.has(issueIdx);
+  if (wasFixed) set.delete(issueIdx);
+  else set.add(issueIdx);
+
+  // Update the row's class and button
+  const tr = document.querySelector(`tr[data-result-idx="${resultIdx}"][data-issue-idx="${issueIdx}"]`);
+  if (tr) {
+    if (wasFixed) {
+      tr.classList.remove('fixed');
+      const btn = tr.querySelector('.fix-btn');
+      if (btn) {
+        btn.classList.remove('applied');
+        btn.textContent = '정상 수수료 적용';
+        btn.title = '위사에 수수료 업데이트했음을 표시';
+      }
+    } else {
+      tr.classList.add('fixed');
+      const btn = tr.querySelector('.fix-btn');
+      if (btn) {
+        btn.classList.add('applied');
+        btn.textContent = '✓ 적용됨';
+        btn.title = '클릭하면 적용 취소';
+      }
+    }
+  }
+
+  // Update the result card's summary cells
+  const card = document.querySelector(`[data-result-idx="${resultIdx}"].result-card`);
+  if (card) {
+    const eff = getEffectiveTotals(_lastResults[resultIdx], resultIdx);
+    const commCell = card.querySelector('[data-summary="commission"]');
+    const settleCell = card.querySelector('[data-summary="settlement"]');
+    if (commCell) {
+      commCell.innerHTML = `${fmtNum(eff.commissionEffective)}<span class="unit">원</span>`;
+    }
+    if (settleCell) {
+      settleCell.innerHTML = `${fmtNum(eff.settlementEffective)}<span class="unit">원</span>`;
+    }
+  }
+}
+
+
+// ============================================================
+// 입점사 계좌 파일 (브라우저 안에서만 처리 · 저장/전송 없음)
+// ============================================================
+let _acctRows = [];      // 시트 원본 행 (배열의 배열)
+let _acctHeaderRow = -1; // 헤더로 판단한 행 번호
+let _acctCols = { name: -1, bank: -1, account: -1, holder: -1 };
+let _acctMap = {};       // 정규화된 업체명 -> { bank, account, holder, rawName }
+let _acctFileName = '';
+let _settleMonth = '';   // 정산 대상 월 'YYYY-MM' (비어 있으면 지난달)
+
+// 오늘 기준 지난달을 'YYYY-MM'으로
+function defaultSettleMonth() {
+  const d = new Date();
+  d.setDate(1);
+  d.setMonth(d.getMonth() - 1);
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+}
+
+function onSettleMonthChange(v) {
+  _settleMonth = v || '';
+}
+
+const ACCT_KEYS = {
+  name: /업체|입점|거래처|상호|회사|벤더|매장|공급|판매자/,
+  bank: /은행/,
+  account: /계좌/,
+  holder: /예금주|성명|이름/
+};
+
+// 업체명 비교용 정규화: 괄호/법인격/공백/기호 제거
+function normName(s) {
+  return String(s == null ? '' : s)
+    .replace(/㈜|\(주\)|주식회사|\(유\)|유한회사|\(재\)|\(사\)/g, '')
+    .replace(/[\s\-_.,·'"`~!@#$%^&*+=|\\/<>?:;()\[\]{}]/g, '')
+    .toLowerCase();
+}
+
+function acctCell(row, idx) {
+  if (idx < 0 || !row) return '';
+  const v = row[idx];
+  return v == null ? '' : String(v).trim();
+}
+
+async function handleAccountFile(file) {
+  if (!file) return;
+  try {
+    const buf = await file.arrayBuffer();
+    const wb = XLSX.read(buf, { type: 'array' });
+    const sheet = wb.Sheets[wb.SheetNames[0]];
+    const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: null, raw: false });
+    if (!rows || rows.length === 0) {
+      toast('계좌 파일에서 데이터를 찾지 못했습니다');
+      return;
+    }
+    _acctRows = rows;
+    _acctFileName = file.name;
+    detectAccountColumns();
+    renderAccountMapping();
+    buildAccountMap();
+    renderAccountResult();
+    toast('계좌 파일을 읽었습니다 · ' + file.name);
+  } catch (e) {
+    console.error(e);
+    toast('계좌 파일을 읽지 못했습니다: ' + e.message);
+  }
+}
+
+// 헤더 행과 각 열의 역할을 자동 추정
+function detectAccountColumns() {
+  _acctHeaderRow = -1;
+  _acctCols = { name: -1, bank: -1, account: -1, holder: -1 };
+
+  const limit = Math.min(_acctRows.length, 15);
+  let bestScore = 0;
+
+  for (let i = 0; i < limit; i++) {
+    const row = _acctRows[i] || [];
+    const found = { name: -1, bank: -1, account: -1, holder: -1 };
+    row.forEach((cell, ci) => {
+      const t = String(cell == null ? '' : cell);
+      if (!t.trim()) return;
+      // 한 칸에 "은행/계좌번호"처럼 붙어 있으면 계좌 쪽으로 본다
+      if (ACCT_KEYS.account.test(t) && found.account < 0) found.account = ci;
+      else if (ACCT_KEYS.bank.test(t) && found.bank < 0) found.bank = ci;
+      if (ACCT_KEYS.holder.test(t) && found.holder < 0) found.holder = ci;
+      if (ACCT_KEYS.name.test(t) && found.name < 0) found.name = ci;
+    });
+    const score = ['name', 'bank', 'account', 'holder'].filter(k => found[k] >= 0).length;
+    if (score > bestScore) {
+      bestScore = score;
+      _acctHeaderRow = i;
+      _acctCols = found;
+    }
+  }
+
+  // 헤더를 못 찾으면 첫 행을 헤더로 두고 사용자가 직접 지정하게 한다
+  if (bestScore < 2) {
+    _acctHeaderRow = 0;
+    _acctCols = { name: -1, bank: -1, account: -1, holder: -1 };
+  }
+}
+
+function acctHeaderLabels() {
+  const header = _acctRows[_acctHeaderRow] || [];
+  let maxLen = header.length;
+  for (let i = _acctHeaderRow; i < Math.min(_acctRows.length, _acctHeaderRow + 5); i++) {
+    maxLen = Math.max(maxLen, (_acctRows[i] || []).length);
+  }
+  const labels = [];
+  for (let c = 0; c < maxLen; c++) {
+    const t = String(header[c] == null ? '' : header[c]).trim();
+    labels.push(t ? t : '(' + colLetter(c) + '열)');
+  }
+  return labels;
+}
+
+function colLetter(idx) {
+  let s = '';
+  let n = idx;
+  while (n >= 0) {
+    s = String.fromCharCode(65 + (n % 26)) + s;
+    n = Math.floor(n / 26) - 1;
+  }
+  return s;
+}
+
+function renderAccountMapping() {
+  const box = document.getElementById('acctMapping');
+  if (!box) return;
+  const labels = acctHeaderLabels();
+  const fields = [
+    { key: 'name', label: '업체명 열' },
+    { key: 'bank', label: '은행 열' },
+    { key: 'account', label: '계좌번호 열' },
+    { key: 'holder', label: '예금주 열 (선택)' }
+  ];
+  let html = '';
+  fields.forEach(f => {
+    html += '<div><label>' + f.label + '</label><select data-acct-col="' + f.key + '" onchange="onAcctColChange()">';
+    html += '<option value="-1">없음</option>';
+    labels.forEach((lb, i) => {
+      const sel = (_acctCols[f.key] === i) ? ' selected' : '';
+      html += '<option value="' + i + '"' + sel + '>' + escapeHtml(lb) + '</option>';
+    });
+    html += '</select></div>';
+  });
+  html += '<div style="flex:1 1 100%; font-size:12px; color:var(--ink-muted);">'
+    + escapeHtml(_acctFileName) + ' · ' + (_acctHeaderRow + 1) + '행을 제목 줄로 인식했습니다. 열이 잘못 잡혔으면 위에서 바꿔주세요.'
+    + '</div>';
+  box.className = 'acct-map';
+  box.innerHTML = html;
+  box.hidden = false;
+}
+
+function onAcctColChange() {
+  document.querySelectorAll('[data-acct-col]').forEach(sel => {
+    _acctCols[sel.dataset.acctCol] = parseInt(sel.value, 10);
+  });
+  buildAccountMap();
+  renderAccountResult();
+}
+
+function buildAccountMap() {
+  _acctMap = {};
+  if (_acctCols.name < 0) return;
+  for (let i = _acctHeaderRow + 1; i < _acctRows.length; i++) {
+    const row = _acctRows[i];
+    if (!row) continue;
+    const rawName = acctCell(row, _acctCols.name);
+    if (!rawName) continue;
+    const key = normName(rawName);
+    if (!key) continue;
+    if (_acctMap[key]) continue; // 먼저 나온 행 우선
+    _acctMap[key] = {
+      rawName: rawName,
+      bank: acctCell(row, _acctCols.bank),
+      account: acctCell(row, _acctCols.account),
+      holder: acctCell(row, _acctCols.holder)
+    };
+  }
+}
+
+// 입점사 → 계좌 찾기 (정확일치 → 별칭 → 부분일치)
+function lookupAccount(vendor) {
+  if (!vendor || !vendor.name) return null;
+  if (vendor.account) {
+    return { match: 'settings', bank: vendor.bank || '', account: vendor.account, holder: '', rawName: vendor.name };
+  }
+  const keys = Object.keys(_acctMap);
+  if (keys.length === 0) return null;
+
+  const vn = normName(vendor.name);
+  if (_acctMap[vn]) return Object.assign({ match: 'exact' }, _acctMap[vn]);
+
+  // 입점사 설정에 등록된 별칭으로 재시도
+  const aliases = String(vendor.aliases || '').split(',').map(a => normName(a)).filter(a => a.length >= 2);
+  for (const a of aliases) {
+    if (_acctMap[a]) return Object.assign({ match: 'alias' }, _acctMap[a]);
+  }
+
+  // 부분일치 (2글자 이상일 때만)
+  if (vn.length >= 2) {
+    for (const k of keys) {
+      if (k.length >= 2 && (k.indexOf(vn) >= 0 || vn.indexOf(k) >= 0)) {
+        return Object.assign({ match: 'fuzzy' }, _acctMap[k]);
+      }
+    }
+    for (const a of aliases) {
+      for (const k of keys) {
+        if (k.indexOf(a) >= 0 || a.indexOf(k) >= 0) {
+          return Object.assign({ match: 'fuzzy' }, _acctMap[k]);
+        }
+      }
+    }
+  }
+  return null;
+}
+
+function renderAccountResult() {
+  const box = document.getElementById('acctResult');
+  if (!box) return;
+  syncVendorsFromDOM();
+  const anySettingsAcct = vendors.some(v => v.account);
+  if (Object.keys(_acctMap).length === 0 && !anySettingsAcct) {
+    box.innerHTML = _acctRows.length
+      ? '<div class="acct-note">업체명 열을 지정하면 매칭 결과가 표시됩니다.</div>'
+      : '';
+    return;
+  }
+
+  const list = vendors.filter(v => v.name);
+  let missCount = 0;
+
+  let html = '<table class="acct-table"><thead><tr>'
+    + '<th style="width:22%">입점사</th><th style="width:14%">은행</th>'
+    + '<th style="width:30%">계좌번호</th><th style="width:14%">예금주</th>'
+    + '<th style="width:20%">상태</th></tr></thead><tbody>';
+
+  list.forEach(v => {
+    const acc = lookupAccount(v);
+    if (!acc) {
+      missCount++;
+      html += '<tr class="miss"><td>' + escapeHtml(v.name) + '</td>'
+        + '<td colspan="3" style="color:var(--ink-muted)">계좌 파일에서 못 찾았습니다</td>'
+        + '<td><span class="acct-badge miss">사이트에서 확인</span></td></tr>';
+      return;
+    }
+    let badge;
+    if (acc.match === 'settings') badge = '<span class="acct-badge ok">설정 파일</span>';
+    else if (acc.match === 'exact') badge = '<span class="acct-badge ok">이름 일치</span>';
+    else if (acc.match === 'alias') badge = '<span class="acct-badge ok">별칭 일치</span>';
+    else badge = '<span class="acct-badge fuzzy">비슷한 이름: ' + escapeHtml(acc.rawName) + '</span>';
+    html += '<tr><td>' + escapeHtml(v.name) + '</td>'
+      + '<td>' + escapeHtml(acc.bank || '-') + '</td>'
+      + '<td class="acct-num">' + escapeHtml(acc.account || '-') + '</td>'
+      + '<td>' + escapeHtml(acc.holder || '-') + '</td>'
+      + '<td>' + badge + '</td></tr>';
+  });
+  html += '</tbody></table>';
+
+  html += '<div class="acct-note">'
+    + (missCount > 0
+      ? '<b style="color:var(--warn)">' + missCount + '개 입점사</b>는 계좌 칸이 빈 채로 추출됩니다. 사이트에서 직접 확인해주세요.'
+      : '모든 입점사의 계좌를 찾았습니다.')
+    + ' · 예금주는 대조용으로만 보여주며 추출 엑셀에는 들어가지 않습니다.'
+    + '</div>';
+
+  box.innerHTML = html;
+}
+
+// 계좌 파일 입력 연결 (파일 선택 + 드래그앤드랍)
+(function () {
+  const acctInput = document.getElementById('acctInput');
+  if (acctInput) {
+    acctInput.addEventListener('change', e => {
+      const f = e.target.files && e.target.files[0];
+      handleAccountFile(f);
+      acctInput.value = '';
+    });
+  }
+  const acctPanel = document.getElementById('acctPanel');
+  if (acctPanel) {
+    ['dragenter', 'dragover'].forEach(evt => {
+      acctPanel.addEventListener(evt, e => {
+        e.preventDefault();
+        e.stopPropagation();
+        acctPanel.classList.add('dragover');
+      });
+    });
+    ['dragleave', 'drop'].forEach(evt => {
+      acctPanel.addEventListener(evt, e => {
+        e.preventDefault();
+        e.stopPropagation();
+        acctPanel.classList.remove('dragover');
+      });
+    });
+    acctPanel.addEventListener('drop', e => {
+      const files = e.dataTransfer && e.dataTransfer.files;
+      if (!files || files.length === 0) return;
+      const f = files[0];
+      if (!/\.(xlsx|xls|csv)$/i.test(f.name)) {
+        toast('엑셀/CSV 파일만 가능합니다');
+        return;
+      }
+      handleAccountFile(f);
+    });
+    // 패널 안의 라벨/인풋에서 발생한 click 이벤트가 다시 패널로 올라와
+    // 파일창이 두 번 뜨는 걸 방지 (버튼 클릭도 하나로)
+    acctPanel.addEventListener('click', e => {
+      // 매핑 영역의 select/옵션 등 상호작용 요소는 그대로 두기
+      if (e.target.closest('select, option, button, a, input, .acct-table')) return;
+    });
+  }
+})();
+
+// ============================================================
+// Settlement Excel export (전무님 양식)
+// ============================================================
+async function exportSettlement() {
+  if (typeof ExcelJS === 'undefined') {
+    toast('ExcelJS 라이브러리 로드 실패. 인터넷 연결 확인해주세요');
+    return;
+  }
+  if (!_lastResults || _lastResults.length === 0) {
+    toast('먼저 검증을 실행해주세요');
+    return;
+  }
+  const validResults = _lastResults.filter(r => !r.error);
+  if (validResults.length === 0) {
+    toast('추출할 정상 검증 결과가 없습니다');
+    return;
+  }
+
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet('Sheet1');
+
+  // Column widths matching original template
+  ws.getColumn(1).width = 9;     // A (empty margin)
+  ws.getColumn(2).width = 5;     // B (구분)
+  ws.getColumn(3).width = 14;    // C (업체명)
+  ws.getColumn(4).width = 11;    // D (수수료율)
+  ws.getColumn(5).width = 14;    // E (입점수수료)
+  ws.getColumn(6).width = 15;    // F (정산금액)
+  ws.getColumn(7).width = 15;    // G (은행)
+  ws.getColumn(8).width = 41;    // H (계좌번호)
+  ws.getColumn(9).width = 16;    // I (비고)
+
+  // Style helpers
+  const numFmtCurrency = '_-* #,##0_-;\\-* #,##0_-;_-* "-"_-;_-@_-';
+  const numFmtPercent = '0.0%';
+
+  const baseFont = { name: 'G마켓 산스 Medium', size: 11 };
+  // ExcelJS에서 vertical center는 'middle' (not 'center')
+  const baseAlignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+  const rightAlignment = { horizontal: 'right', vertical: 'middle', wrapText: true };
+
+  // 업체명에 괄호가 있으면 괄호 직전에서 줄바꿈 (예: "목동데코(MDECO)" → "목동데코\n(MDECO)")
+  // 모든 셀을 세로 가운데 정렬하면 2줄짜리 행도 균형 있게 보임
+  function wrapNameForCell(name) {
+    if (!name) return name;
+    const m = String(name).match(/^(.+?)\s*(\(.*\))\s*$/);
+    return m ? (m[1].trim() + '\n' + m[2]) : name;
+  }
+  const baseBorder = {
+    top: { style: 'thin', color: { argb: 'FFAAAAAA' } },
+    bottom: { style: 'thin', color: { argb: 'FFAAAAAA' } },
+    left: { style: 'thin', color: { argb: 'FFAAAAAA' } },
+    right: { style: 'thin', color: { argb: 'FFAAAAAA' } }
+  };
+  const headerFill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1F3864' } };
+  const headerFont = { ...baseFont, bold: true, color: { argb: 'FFFFFFFF' } };
+
+  // Header row at row 3
+  const headers = ['구분', '업체명', '수수료율', '입점수수료', '정산금액', '은행', '계좌번호', '비고'];
+  headers.forEach((h, i) => {
+    const cell = ws.getCell(3, i + 2);
+    cell.value = h;
+    cell.font = headerFont;
+    cell.alignment = baseAlignment;
+    cell.fill = headerFill;
+    cell.border = baseBorder;
+  });
+
+  // 정산금액이 큰 순으로 정렬 + 계좌 파일에서 은행/계좌번호 채우기
+  const exportRows = validResults.map(r => {
+    const origIdx = _lastResults.indexOf(r);
+    const eff = getEffectiveTotals(r, origIdx);
+    const acc = lookupAccount(r.vendor);
+    return {
+      name: r.vendor.name,
+      rate: r.vendor.rate,
+      commission: Math.floor(eff.commissionEffective),
+      settlement: Math.floor(eff.settlementEffective),
+      bank: acc ? (acc.bank || '') : '',
+      account: acc ? (acc.account || '') : ''
+    };
+  });
+  exportRows.sort((a, b) => b.settlement - a.settlement);
+  const noAcctCount = exportRows.filter(x => !x.account).length;
+
+  // 1줄짜리는 엑셀 기본 높이 유지, 2줄짜리(목동데코 등)만 자동으로 조금 더 넓게
+  const multilineRowHeight = 32;
+
+  // Data rows
+  let rowNum = 4;
+  let counter = 1;
+  exportRows.forEach(row => {
+    const wrappedName = wrapNameForCell(row.name);
+    if (wrappedName.includes('\n')) {
+      ws.getRow(rowNum).height = multilineRowHeight;
+    }
+    ws.getCell(rowNum, 2).value = counter++;
+    ws.getCell(rowNum, 3).value = wrappedName;
+    ws.getCell(rowNum, 4).value = row.rate / 100;
+    ws.getCell(rowNum, 4).numFmt = numFmtPercent;
+    ws.getCell(rowNum, 5).value = row.commission;
+    ws.getCell(rowNum, 5).numFmt = numFmtCurrency;
+    ws.getCell(rowNum, 6).value = row.settlement;
+    ws.getCell(rowNum, 6).numFmt = numFmtCurrency;
+    ws.getCell(rowNum, 7).value = row.bank;      // 은행
+    ws.getCell(rowNum, 8).value = row.account;   // 계좌번호
+    ws.getCell(rowNum, 9).value = ''; // 비고
+
+    // Apply common formatting (전부 세로 가운데, 정산금액만 가로 우측정렬)
+    for (let c = 2; c <= 9; c++) {
+      const cell = ws.getCell(rowNum, c);
+      cell.font = baseFont;
+      cell.alignment = (c === 6) ? rightAlignment : baseAlignment;
+      cell.border = baseBorder;
+    }
+
+    rowNum++;
+  });
+
+  // Total row (높이는 기본값 그대로)
+  const totalRow = rowNum;
+  ws.getCell(totalRow, 3).value = '합계';
+  ws.getCell(totalRow, 5).value = { formula: `SUM(E4:E${totalRow - 1})` };
+  ws.getCell(totalRow, 5).numFmt = numFmtCurrency;
+  ws.getCell(totalRow, 6).value = { formula: `SUM(F4:F${totalRow - 1})` };
+  ws.getCell(totalRow, 6).numFmt = numFmtCurrency;
+  for (let c = 2; c <= 9; c++) {
+    const cell = ws.getCell(totalRow, c);
+    cell.font = headerFont;
+    cell.alignment = (c === 6) ? rightAlignment : baseAlignment;
+    cell.fill = headerFill;
+    cell.border = baseBorder;
+  }
+
+  // 파일명: 제일무역_입점사정산_YY년M월분_MMDD.xlsx
+  // 정산 대상 월 = 화면에서 고른 값 (기본값은 지난달), 뒤 4자리 = 오늘 날짜(MMDD)
+  const now = new Date();
+  const todayMM = String(now.getMonth() + 1).padStart(2, '0');
+  const todayDD = String(now.getDate()).padStart(2, '0');
+
+  const picked = (_settleMonth || defaultSettleMonth()).split('-');
+  const settleYY = picked[0].slice(2);
+  const settleM = parseInt(picked[1], 10);
+  const filename = `제일무역_입점사정산_${settleYY}년${settleM}월분_${todayMM}${todayDD}.xlsx`;
+
+  // Generate and download
+  const buffer = await wb.xlsx.writeBuffer();
+  const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+  toast(noAcctCount > 0
+    ? `정산 엑셀 생성 완료 · ${exportRows.length}개 입점사 (계좌 미확인 ${noAcctCount}개)`
+    : `정산 엑셀 생성 완료 · ${exportRows.length}개 입점사`);
+}
+
+function copyToClipboard(text) {
+  navigator.clipboard.writeText(text).then(() => {
+    toast('클립보드에 복사되었습니다');
+  }).catch(() => {
+    // fallback
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    toast('클립보드에 복사되었습니다');
+  });
+}
+
+// Quick single-value copy with button feedback
+function copyText(text, btn) {
+  const str = String(text);
+  const showFeedback = () => {
+    if (btn) {
+      const orig = btn.textContent;
+      btn.classList.add('copied');
+      btn.textContent = '✓';
+      setTimeout(() => {
+        btn.textContent = orig;
+        btn.classList.remove('copied');
+      }, 1000);
+    }
+    toast('복사됨: ' + str);
+  };
+  navigator.clipboard.writeText(str).then(showFeedback).catch(() => {
+    const ta = document.createElement('textarea');
+    ta.value = str;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    showFeedback();
+  });
+}
+
+// ============================================================
+// Helpers
+// ============================================================
+function escapeHtml(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[c]);
+}
+
+let toastTimer;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+// 설정 파일 입력 연결 (파일 선택 + 드래그앤드랍)
+(function () {
+  const input = document.getElementById('cfgInput');
+  input.addEventListener('change', e => {
+    handleSettingsFile(e.target.files && e.target.files[0]);
+    input.value = '';
+  });
+  const panel = document.getElementById('cfgPanel');
+  ['dragenter', 'dragover'].forEach(evt => panel.addEventListener(evt, e => {
+    e.preventDefault(); e.stopPropagation(); panel.classList.add('dragover');
+  }));
+  ['dragleave', 'drop'].forEach(evt => panel.addEventListener(evt, e => {
+    e.preventDefault(); e.stopPropagation(); panel.classList.remove('dragover');
+  }));
+  panel.addEventListener('drop', e => {
+    const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (!f) return;
+    if (!/\.txt$/i.test(f.name)) { toast('설정 파일(.txt)만 가능합니다'); return; }
+    handleSettingsFile(f);
+  });
+})();
+
+// Vendor config collapse
+document.getElementById('vendorConfigToggle').addEventListener('click', () => {
+  document.getElementById('vendorConfig').classList.toggle('collapsed');
+});
+
+// ============================================================
+// Init
+// ============================================================
+// 예전 버전이 이 브라우저에 남겨둔 수수료율 저장값 지우기
+try { localStorage.removeItem('busarmoll_settlement_vendors_v1'); } catch (e) {}
+renderVendors();
+updateSettingsStatus();
+</script>
+</body>
+</html>
