@@ -841,55 +841,6 @@
   .acct-box .acct-map{margin-top:0;padding:14px 16px;border:1px solid var(--line);border-radius:8px;background:var(--bg-elev)}
   .acct-box .acct-table{background:var(--bg-elev)}
   /* ── 계좌 표 ── */
-  .acct-panel {
-    display: block;
-    margin-top: 18px;
-    border: 1.5px dashed var(--line);
-    border-radius: 10px;
-    background: var(--bg-elev);
-    padding: 18px 20px;
-    box-shadow: var(--shadow-sm);
-    cursor: pointer;
-    transition: all 0.15s;
-  }
-  .acct-panel:hover {
-    border-color: var(--accent);
-    background: color-mix(in srgb, var(--accent-soft) 25%, var(--bg-elev));
-  }
-  .acct-panel.dragover {
-    border-color: var(--accent);
-    background: var(--accent-soft);
-    transform: scale(1.005);
-  }
-  .acct-head {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 20px;
-    flex-wrap: wrap;
-  }
-  .acct-head strong { font-size: 15px; }
-  .acct-tag {
-    display: inline-block;
-    margin-left: 6px;
-    padding: 1px 7px;
-    border-radius: 999px;
-    background: var(--bg-soft);
-    color: var(--ink-muted);
-    font-size: 11px;
-    vertical-align: 2px;
-  }
-  .acct-desc {
-    margin-top: 6px;
-    color: var(--ink-muted);
-    font-size: 12.5px;
-    line-height: 1.6;
-    max-width: 620px;
-  }
-  .acct-file-btn {
-    flex-shrink: 0;
-    cursor: pointer;
-  }
   .acct-map {
     margin-top: 16px;
     padding-top: 16px;
@@ -2120,7 +2071,7 @@ function toggleFix(resultIdx, issueIdx) {
 
 
 // ============================================================
-// 입점사 계좌 파일 (브라우저 안에서만 처리 · 저장/전송 없음)
+// 설정 파일 읽기 · 입점사 계좌 (브라우저 안에서만 처리 · 저장/전송 없음)
 // ============================================================
 let _acctRows = [];      // 시트 원본 행 (배열의 배열)
 let _acctHeaderRow = -1; // 헤더로 판단한 행 번호
