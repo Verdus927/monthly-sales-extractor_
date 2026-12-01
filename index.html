@@ -184,7 +184,8 @@
       <label><input type="checkbox" id="faxNone"> 이번 달 팩스 없음</label>
     </div>
     <div class="row" style="margin-top:8px">
-      <label>3PL 청구 합계 직접 입력 <input type="number" id="tplManual" min="0" placeholder="파일 없을 때" style="width:130px">원</label>
+      <label title="설정 파일에 저장돼요. 자사상품이 다시 생기면 끄세요"><input type="checkbox" id="noOwn"> 자사상품 없음 (제일리본 판매 쉬는 중)</label>
+      <label id="tplManualWrap">3PL 청구 합계 직접 입력 <input type="number" id="tplManual" min="0" placeholder="파일 없을 때" style="width:130px">원</label>
     </div>
   </div>
 
@@ -206,10 +207,11 @@ const pad = n => String(n).padStart(2,'0');
 let charts = [];
 
 /* ---------------- 설정 (민감값은 기본값 없음, 설정 파일로만) ---------------- */
-const DEF = {장문단가:33, 포토단가:72, 팩스단가:40, 카드수수료율:3.5, 무통장건당:400, 롤당원가:0, 박스당롤:8, 테스트기준:2, 자사입점사:'제일무역', 자사상품키워드:'200야드'};
+const DEF = {장문단가:33, 포토단가:72, 팩스단가:40, 카드수수료율:3.5, 무통장건당:400, 롤당원가:0, 박스당롤:8, 테스트기준:2, 자사입점사:'제일무역', 자사상품키워드:'200야드', 자사상품없음:''};
 const CFG_DESC = {장문단가:'뿌리오 장문 건당 단가(원)', 포토단가:'뿌리오 포토 건당 단가(원)', 팩스단가:'웹팩스 건당 예상 단가(원)',
   카드수수료율:'PG 카드 수수료율(%)', 무통장건당:'무통장 입금 건당 수수료(원)', 롤당원가:'제일리본 롤당 원가(원, 통관비 제외)',
-  박스당롤:'제일리본 1박스 롤 수', 테스트기준:'뿌리오 이 건수 이하 발송은 테스트로 봄', 자사입점사:'환불 시트에서 자사상품을 찾을 입점사명', 자사상품키워드:'환불 시트에서 자사상품을 찾을 상품명 키워드 (여러 개면 쉼표로 구분)'};
+  박스당롤:'제일리본 1박스 롤 수', 테스트기준:'뿌리오 이 건수 이하 발송은 테스트로 봄', 자사입점사:'환불 시트에서 자사상품을 찾을 입점사명', 자사상품키워드:'환불 시트에서 자사상품을 찾을 상품명 키워드 (여러 개면 쉼표로 구분)',
+  자사상품없음:'자사상품(제일리본) 판매를 쉬는 기간이면 Y. 제일리본 손익·발주서·환불·3PL 칸을 숨겨요'};
 let CFG = {...DEF}, WFEES = [], HIST = {}, ALIAS = {}, settingsLoaded = false;
 const vname = n => { const k=String(n==null?'':n).trim(); return ALIAS[k]||k; }; // 보고서 표시명 (원본 데이터는 그대로)
 
@@ -345,7 +347,10 @@ function loadSettings(wb){
   al.slice(1).forEach(r=>{ const a=r[0]==null?'':String(r[0]).trim(), b=r[1]==null?'':String(r[1]).trim(); if(a&&b) ALIAS[a]=b; });
   settingsLoaded=true;
   $('#cardRate').value=CFG.카드수수료율; $('#bankFee').value=CFG.무통장건당;
+  $('#noOwn').checked=isYes(CFG.자사상품없음);
 }
+const isYes=v=>/^(y|yes|o|true|1|예|네|없음)$/i.test(String(v==null?'':v).trim());
+const noOwn=()=>$('#noOwn').checked;
 
 function parsePpurio(aoa,h){
   const c={d:h.col('날짜'), t:h.col('제목'), k:h.col('내용'), u:h.col('사용(충전금)'), b:h.col('잔액(충전금)')};
@@ -442,11 +447,14 @@ function computeWisa(){
   if(!orderRows.length && !productRows.length) return null;
   const warns=[];
   let totalReal=0, orderCount=0, depositTotal=0, payAgg={}, netByOrder={}, monthHit=0, monthAll=0;
+  const unpaid=new Set();
   if(orderRows.length){
     const s=orderRows[0];
     const kNo=findKey(s,['주문번호']), kReal=findKey(s,['실결제']), kPay=findKey(s,['결제방법']), kDep=findKey(s,['사용예치금','예치금']),
-          kDate=findKey(s,['주문일','결제일']);
+          kDate=findKey(s,['주문일','결제일']), kSt=findKey(s,['주문상태']), kPaid=findKey(s,['입금일시']);
     orderRows.forEach(r=>{
+      // 입금 안 된 취소 주문 = 판매 아님 (수량에서 뺌)
+      if(kNo && kSt && kPaid && /취소|환불/.test(String(r[kSt]||'')) && !String(r[kPaid]||'').trim()) unpaid.add(r[kNo]);
       const real=num(r[kReal]); totalReal+=real; orderCount++;
       depositTotal += kDep?num(r[kDep]):0;
       if(kNo){ const o=r[kNo]; netByOrder[o]=(netByOrder[o]||0)+real; }
@@ -459,17 +467,25 @@ function computeWisa(){
   if(productRows.length){
     const s=productRows[0];
     const kNo=findKey(s,['주문번호']), kReal=findKey(s,['실결제']), kCat=findKey(s,['대분류']), kVen=findKey(s,['입점사']),
-          kQty=findKey(s,['주문수량','수량']), kUnit=findKey(s,['상품단가','단가']), kName=findKey(s,['주문상품','상품명']);
-    const wsum={}, cnt={};
-    productRows.forEach(r=>{ let w=num(r[kReal]); if(!(w>0)) w=num(r[kUnit])*num(r[kQty]); r.__w=w; const o=r[kNo]; wsum[o]=(wsum[o]||0)+w; cnt[o]=(cnt[o]||0)+1; });
+          kQty=findKey(s,['주문수량','수량']), kUnit=findKey(s,['상품단가','단가']), kName=findKey(s,['주문상품','상품명']), kSt=findKey(s,['주문상태']);
+    // 판매된 줄만 셈: 전액 취소·환불·반품(실결제 0원), 교환 전 줄(교환완료), 입금 안 된 취소 주문은 뺌. 부분환불은 남은 줄이라 셈
+    productRows.forEach(r=>{ const st=kSt?String(r[kSt]||''):'';
+      r.__live = !(/교환완료/.test(st) || (/취소|환불|반품/.test(st) && !(num(r[kReal])>0)) || unpaid.has(r[kNo])); });
+    const wsum={}, cnt={}, live={};
+    productRows.forEach(r=>{ const o=r[kNo]; if(r.__live) live[o]=(live[o]||0)+1; });
+    // 금액 나누기: 판매된 줄끼리만 (판매된 줄이 하나도 없는 주문은 합계가 맞도록 전체 줄에 나눔)
+    productRows.forEach(r=>{ const o=r[kNo]; r.__in = r.__live || !live[o];
+      let w=0; if(r.__in){ w=num(r[kReal]); if(!(w>0)) w=num(r[kUnit])*num(r[kQty]); }
+      r.__w=w; wsum[o]=(wsum[o]||0)+w; if(r.__in) cnt[o]=(cnt[o]||0)+1; });
     productRows.forEach(r=>{
       const o=r[kNo]; let alloc;
-      if(o in netByOrder){ alloc = wsum[o]>0 ? netByOrder[o]*(r.__w/wsum[o]) : netByOrder[o]/cnt[o]; }
-      else { alloc=num(r[kReal]); unmatched+=alloc; }
+      if(o in netByOrder){ alloc = !r.__in ? 0 : wsum[o]>0 ? netByOrder[o]*(r.__w/wsum[o]) : netByOrder[o]/cnt[o]; }
+      else { alloc=r.__live?num(r[kReal]):0; unmatched+=alloc; }
+      if(!r.__live && !alloc) return; // 취소된 줄은 표에 넣지 않음
       allocTotal+=alloc;
       const cat=String(r[kCat]||'(미분류)').trim()||'(미분류)';
       let ven=kVen? vname(r[kVen]) : ''; if(!ven) ven='제일무역(자사)';
-      const qty=num(r[kQty]); totalQty+=qty;
+      const qty=r.__live?num(r[kQty]):0; totalQty+=qty;
       (catAgg[cat]=catAgg[cat]||{amt:0,qty:0}); catAgg[cat].amt+=alloc; catAgg[cat].qty+=qty;
       (vendAgg[ven]=vendAgg[ven]||{amt:0,qty:0}); vendAgg[ven].amt+=alloc; vendAgg[ven].qty+=qty;
       const nm=kName? String(r[kName]||'').trim() : '(이름없음)';
@@ -635,6 +651,8 @@ function buildChecks(ctx){
   }
   // 제일리본 발주서
   const rb=ctx.rb;
+  if(noOwn()) add('ok','자사상품','<b>자사상품 없음</b>으로 표시했어요. 제일리본 발주서·환불 시트·3PL 청구서 없이 보고서를 만들어요.');
+  else{
   if(!F.ribbon) add('no','제일리본 발주서','발송 기준 판매 수량·금액');
   else if(!rb.sold.length) add('warn','제일리본 발주서',`발송날짜가 ${MM}월인 줄이 없어요.`);
   else add('ok','제일리본 발주서',`${MM}월 발송 ${rb.sold.length}건 · ${rb.boxes}박스(${rb.rolls}롤) · ${won(rb.soldAmt)}원`);
@@ -648,6 +666,7 @@ function buildChecks(ctx){
   else if(F.tpl) add('warn','3PL 거래내역서',`넣은 파일은 <b>${esc(F.tpl.period||'기간 모름')}</b> 청구서예요. ${MM}월 청구서가 필요해요.`+(rb.logiSrc==='manual'?' (직접 입력값 사용 중)':''));
   else if(rb.logiSrc==='manual') add('ok','3PL 거래내역서','직접 입력한 금액 사용 중');
   else add('wait','3PL 거래내역서',`${MM}월 3PL 청구서가 없으면 자사상품 영업이익은 비워 둬요. 받으면 넣어 주세요.`);
+  }
   // 자료 대조 (맞으면 표시 안 함)
   const bad=reconcile(ctx);
   if(bad.length) add('warn','자료 대조', '서로 맞아야 하는 값이 달라요. 원본 파일을 확인해 주세요.<ul style="margin:6px 0 0;padding-left:18px">'+bad.map(x=>`<li>${x}</li>`).join('')+'</ul>');
@@ -679,7 +698,7 @@ function reconcile(ctx){
       if(!eq(parts,sup)) out.push(`3PL 청구서: 항목 합 ${won(parts)} ≠ 합계(공급가액) ${won(sup)}`);
       if(iVat>iSup && F.tpl.total!=null && !eq(sup+it[iVat].amt,F.tpl.total)) out.push(`3PL 청구서: 공급가액 ${won(sup)} + 부가세 ${won(it[iVat].amt)} ≠ 청구 합계 ${won(F.tpl.total)}`); } }
   // 7) 자사상품: 위사 주문 기준 자사 거래액 ↔ 제일리본 발주서 (주문일/발송일 기준 차이 가능)
-  if(F.wisaProduct && F.ribbon && W.vendAgg){
+  if(!noOwn() && F.wisaProduct && F.ribbon && W.vendAgg){
     const own=Object.entries(W.vendAgg).filter(([k])=>isOwn(k)).reduce((a,[,v])=>a+v.amt,0), rb=ctx.rb.soldAmt;
     if(!eq(own,rb)) out.push(`자사상품: 위사 주문 기준 ${won(own)}원 ≠ 제일리본 발주서 ${won(rb)}원 (참고: 위사는 주문일, 발주서는 발송일 기준이라 월말 주문은 달라질 수 있어요)`);
   }
@@ -731,7 +750,8 @@ function renderAll(){
   charts.forEach(c=>c.destroy()); charts=[];
   const m=M(), [Y,MM]=m.split('-').map(Number);
   const W=computeWisa(), pay=W&&F.wisaOrder?computePay(W.payAgg):null, pp=computePpurio(), promo=computePromo(pp),
-        wf=computeWisaFee(), rb=computeRibbon();
+        wf=computeWisaFee(), rb=computeRibbon(), off=noOwn();
+  $('#tplManualWrap').style.display=off?'none':'';
   const settleFee=F.settle?F.settle.rows.reduce((s,r)=>s+r.fee,0):null;
   const pg=pay?pay.fee:null;
   const costs=[promo.total, pg, wf.ready?wf.total:null];
@@ -739,7 +759,7 @@ function renderAll(){
   const mallProfit = settleFee!=null && mallCost!=null ? settleFee-mallCost : null;
   const mallRate = mallProfit!=null && settleFee ? mallProfit/settleFee : null;
   const sales = W&&F.wisaOrder ? W.totalReal : (HIST[m]&&HIST[m].sales);
-  window.__cur={m, sales: W&&F.wisaOrder?W.totalReal:null, mall:mallProfit, ribbon:rb.profit};
+  window.__cur={m, sales: W&&F.wisaOrder?W.totalReal:null, mall:mallProfit, ribbon:off?null:rb.profit};
 
   const ctx={W:W||{monthHit:0,monthAll:0}, pp, wf, rb, settleFee};
   const C=buildChecks(ctx); renderChecks(C);
@@ -760,7 +780,7 @@ function renderAll(){
   const cumLine = cumCur!=null ? `<div class="kcum"><span>1~${MM}월 누적</span><b>${won(cumCur)}원</b>${cumPrev?delta(cumCur,cumPrev).replace('</span>',' <small>전년 동기</small></span>'):''}</div>` : '';
   h+=`<div class="kpis">${kpi({label:'사이트 총 거래액', val:sales, state: sales==null?'na':'', prev:H(prevM).sales, prevY:H(prevY).sales, extra:cumLine, note:'위사 실결제 금액 합계 (예치금·할인 차감 후)'})}
     ${kpi({label:'부자재몰 영업이익', val:mallProfit, state: mallProfit==null?'na':'', prev:H(prevM).mall, prevY:H(prevY).mall, note: mallProfit!=null?`영업이익률 <b>${pct(mallRate)}</b><br>PG 수수료 추정 반영`:''})}
-    ${kpi({label:'제일리본 영업이익', val:rb.profit, state:ribbonState, prev:H(prevM).ribbon, prevY:H(prevY).ribbon, note:ribbonNote})}</div>`;
+    ${off?'':kpi({label:'제일리본 영업이익', val:rb.profit, state:ribbonState, prev:H(prevM).ribbon, prevY:H(prevY).ribbon, note:ribbonNote})}</div>`;
   // 한 줄 해석 (데이터로 자동 생성)
   const sen=[];
   const dM=chg(sales,H(prevM).sales), dY=chg(sales,H(prevY).sales);
@@ -769,7 +789,8 @@ function renderAll(){
     sen.push(`${MM}월 사이트 거래액은 <b>${won(sales)}원</b>으로 ${p.join(', ')}했습니다.`);
   }
   if(mallProfit!=null) sen.push(`부자재몰 영업이익은 <b>${won(mallProfit)}원</b>(영업이익률 ${pct(mallRate)})입니다.`);
-  if(rb.profit==null && rb.logi==null) sen.push(`제일리본 영업이익은 3PL 청구서 대기로 산정 중입니다${CFG.롤당원가?` (매출총이익 ${won(rb.gross)}원)`:''}.`);
+  if(off){}
+  else if(rb.profit==null && rb.logi==null) sen.push(`제일리본 영업이익은 3PL 청구서 대기로 산정 중입니다${CFG.롤당원가?` (매출총이익 ${won(rb.gross)}원)`:''}.`);
   else if(rb.profit!=null) sen.push(`제일리본 영업이익은 <b>${won(rb.profit)}원</b>입니다.`);
   if(sen.length) h+=`<div class="insight">${sen.join(' ')}</div>`;
   // 월별 거래액
@@ -794,7 +815,7 @@ function renderAll(){
   /* ===== B. 거래액 구성 · 손익 ===== */
   const catRows=W?sortDesc(W.catAgg):[], catTot=catRows.reduce((s,[,v])=>s+v.amt,0);
   const venRows=W?sortDesc(W.vendAgg):[], venTot=venRows.reduce((s,[,v])=>s+v.amt,0);
-  h+=`<section class="keep part-b"><h2>상품 대분류별 거래액</h2><p class="desc">단위: 원 · 예치금·할인을 주문별로 나눠 반영해 합계가 사이트 총 거래액과 같아요</p>
+  h+=`<section class="keep part-b"><h2>상품 대분류별 거래액</h2><p class="desc">단위: 원 · 예치금·할인을 주문별로 나눠 반영해 합계가 사이트 총 거래액과 같아요 · 수량은 판매된 것만 (취소·반품·교환 전 상품 제외, 부분환불은 포함)</p>
     ${catRows.length? `<div class="grid2"><div>${tbl('catTable','대분류별',['대분류','거래액','비중','수량'], catRows.map(([k,v],i)=>[`<i style="display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;background:${catColor(k,i)}"></i>${esc(k)}`,won(v.amt),pct(v.amt/catTot),v.qty.toLocaleString()]), ['합계',won(catTot),'100%',W.totalQty.toLocaleString()])}</div>
       <div><div class="chartbox" style="height:230px"><canvas id="catChart" role="img" aria-label="대분류별 거래액 비중 도넛 차트"></canvas></div><div class="legend" id="catLegend"></div></div></div>` : empty('위사 주문(주문상품 기준) 파일이 필요해요')}</section>`;
   h+=`<section class="keep"><h2>입점사별 거래액</h2><p class="desc">단위: 원 · 주문일 기준 · 빈 입점사명은 제일무역(자사)로 표기 (주황색)</p>
@@ -820,7 +841,7 @@ function renderAll(){
     ],null,[null,'num','l'])}</section>`;
 
 
-  h+=`<section class="keep"><h2>자사상품 손익 (제일리본)</h2><p class="desc">${MM}월 발송분 기준 · 1박스 = ${rb.boxRolls}롤${rb.rfPrev?` · ${MM}월에 처리된 환불 중 ${rb.rfPrev}롤은 이전 판매분(${rfMonths.join('·')||'이전 달'} 주문)이에요. 차감 방식은 기존과 같아요.`:''}</p>
+  if(!off) h+=`<section class="keep"><h2>자사상품 손익 (제일리본)</h2><p class="desc">${MM}월 발송분 기준 · 1박스 = ${rb.boxRolls}롤${rb.rfPrev?` · ${MM}월에 처리된 환불 중 ${rb.rfPrev}롤은 이전 판매분(${rfMonths.join('·')||'이전 달'} 주문)이에요. 차감 방식은 기존과 같아요.`:''}</p>
     <div class="grid2"><div>${tbl('ribbonSale','제일리본판매',['판매 · 환불','값'],[
       ['총 판매 수량', rb.rolls.toLocaleString()+'롤 ('+rb.boxes+'박스)'],
       ['총 판매 금액', won(rb.soldAmt)+'원'],
@@ -871,7 +892,7 @@ function renderAll(){
     h+=`<section><h2>부록 · 대분류별 세부 상품 TOP 5</h2><p class="desc">단위: 원 · 대분류 안에서 거래액 순</p><div class="tblwrap"><table id="prodTable" data-sheet="세부상품TOP5" class="detail"><thead><tr><th class="l">상품명</th><th class="num">거래액</th><th class="num">수량</th></tr></thead>${groups}</table></div></section>`;
   }
   // 발송+환불이 합쳐 25행 이하면 한 묶음으로 같이 이동 (따로 떨어지지 않게)
-  h+=`<section class="${rb.sold.length+rb.refunds.length<=25?'keep':''}"><h2>부록 · 제일리본 발송 · 환불 내역 (${MM}월)</h2><p class="desc">수령자·연락처·주소는 넣지 않아요</p>
+  if(!off) h+=`<section class="${rb.sold.length+rb.refunds.length<=25?'keep':''}"><h2>부록 · 제일리본 발송 · 환불 내역 (${MM}월)</h2><p class="desc">수령자·연락처·주소는 넣지 않아요</p>
     <h3 class="subh">발송분</h3>
     ${rb.sold.length? tbl('ribbonList','제일리본발송',['번호','주문날짜','발송날짜','수량(박스)','주문번호','주문금액(원)','비고'], rb.sold.map((r,i)=>[i+1,ymdStr(r.od),ymdStr(r.sd),r.q,esc(r.no),won(r.amt),esc(r.note)]),
       ['합계','','',rb.boxes,'',won(rb.soldAmt),''],[null,'num','num','num','num','num','l'],'detail') : empty('제일리본 발주서 파일이 필요해요')}
@@ -944,6 +965,8 @@ window.addEventListener('beforeprint',snapCharts);
   const d=new Date(); d.setDate(1); d.setMonth(d.getMonth()-1);
   $('#month').value=d.getFullYear()+'-'+pad(d.getMonth()+1);
   $('#cardRate').value=CFG.카드수수료율; $('#bankFee').value=CFG.무통장건당;
+  $('#noOwn').checked=isYes(CFG.자사상품없음);
+  $('#noOwn').addEventListener('change',e=>{ CFG.자사상품없음=e.target.checked?'Y':''; renderAll(); });
   ['month','cardRate','bankFee','faxRounds','faxCount','faxNone','tplManual'].forEach(id=>{
     const el=document.getElementById(id); el.addEventListener('input',renderAll); el.addEventListener('change',renderAll); });
   renderAll();
