@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<title>입점사 정산 검증 · 베스트꽃자재연구소</title>
+<title>입점사 정산 검증</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -961,7 +961,7 @@
 <nav class="topnav"><a href="index.html">📊 월간 매출 보고서</a><a href="vat.html">🧾 자사상품 매출 집계</a><a href="settle.html" class="on">🧮 입점사 정산 검증</a></nav>
 <div class="site-head">
   <h1>입점사 정산 검증</h1>
-  <p>베스트꽃자재연구소 · 입점사별 정산 엑셀을 넣으면 수수료율 기준으로 주문건별·합계가 맞는지 확인하고 송금용 엑셀을 만들어요</p>
+  <p>입점사별 정산 엑셀을 넣으면 수수료율 기준으로 주문건별·합계가 맞는지 확인하고 송금용 엑셀을 만들어요</p>
 </div>
 
 <div class="container">
@@ -976,12 +976,13 @@
 
   <label class="cfg-panel" id="cfgPanel" for="cfgInput">
     <div class="cfg-text">
-      <strong>설정 파일 (입점사정산_설정.txt)</strong><br>
-      입점사·수수료율·검색어·계좌가 들어 있는 파일이에요. 정산할 때마다 여기로 끌어다 놓거나 클릭해서 올려주세요.<br>
+      <strong>설정 파일 (입점사정산_설정.xlsx)</strong><br>
+      입점사·수수료율·검색어·계좌가 한 파일에 들어 있어요. 정산할 때마다 여기로 끌어다 놓거나 클릭해서 올려주세요.<br>
+      계좌 엑셀에 <b>수수료율</b> 열과 <b>검색어</b> 열(파일 이름으로 입점사를 알아보는 줄임말)을 붙여서 쓰면 돼요. 예전 .txt 설정 파일도 읽혀요.<br>
       파일은 이 브라우저 안에서만 읽고 어디에도 올라가지 않아요. 창을 닫으면 사라집니다.
     </div>
     <span class="cfg-status" id="cfgStatus">아직 안 올림</span>
-    <input type="file" id="cfgInput" accept=".txt" hidden>
+    <input type="file" id="cfgInput" accept=".xlsx,.xls,.txt" hidden>
   </label>
 
   <div class="card vendor-config" id="vendorConfig">
@@ -1014,7 +1015,7 @@
   <label class="dropzone" id="dropzone" for="fileInput">
     <div class="icon">⤓</div>
     <div class="primary-text">파일을 여기로 끌어다 놓으세요</div>
-    <div class="secondary-text">또는 클릭해서 선택 · .xlsx · 여러 개 동시 가능 · 설정 파일(.txt)도 같이 넣어도 돼요</div>
+    <div class="secondary-text">또는 클릭해서 선택 · .xlsx · 여러 개 동시 가능 · 설정 파일도 같이 넣어도 돼요</div>
     <input type="file" id="fileInput" accept=".xlsx,.xls,.txt" multiple>
   </label>
 
@@ -1023,8 +1024,8 @@
       <div>
         <strong>입점사 계좌 파일</strong><span class="acct-tag">선택</span>
         <div class="acct-desc">
-          설정 파일에 계좌가 없는 입점사만 이 파일에서 찾아 <b>은행 · 계좌번호</b> 칸을 채웁니다.
-          한 번 올린 뒤 <b>설정 파일 내려받기</b>를 누르면 계좌까지 설정 파일에 담겨서, 다음부터는 이 파일 없이 설정 파일 하나로 됩니다.
+          수수료율 열이 없는 계좌 파일을 따로 올릴 때 쓰는 칸이에요. 설정 파일에 계좌가 없는 입점사만 여기서 찾아 <b>은행 · 계좌번호</b> 칸을 채웁니다.
+          한 번 올린 뒤 <b>설정 파일 내려받기</b>를 누르면 계좌까지 설정 파일 하나에 담깁니다.
           이 파일도 브라우저 안에서만 읽고 <b>어디에도 저장하거나 전송하지 않습니다.</b>
           <br><span style="color:var(--ink-muted); font-size:11.5px;">여기로 파일을 끌어다 놓거나, 우측 버튼으로 선택하세요.</span>
         </div>
@@ -1088,9 +1089,9 @@ let _lastResults = []; // verification results
 let _fixedIssues = {}; // { resultIdx: Set<issueIdx> } - issues marked as "정상 수수료 적용"
 
 // ============================================================
-// 입점사 설정 (설정 파일 .txt 로만 들어옴 · 페이지에 기본값 없음)
+// 입점사 설정 (설정 엑셀 또는 .txt 로만 들어옴 · 페이지에 기본값 없음)
 // ============================================================
-const SETTINGS_FILENAME = '입점사정산_설정.txt';
+const SETTINGS_FILENAME = '입점사정산_설정.xlsx';
 let _settingsLoaded = false;
 let _settingsDirty = false;
 
@@ -1109,14 +1110,28 @@ function parseSettingsText(text) {
       rate,
       aliases: parts[2] || '',
       bank: parts[3] || '',
-      account: parts[4] || ''
+      account: parts[4] || '',
+      holder: parts[5] || ''
     });
   });
   return list;
 }
 
+function applySettingsList(list) {
+  vendors = list;
+  _settingsLoaded = true;
+  setDirty(false);
+  renderVendors();
+  // 아직 입점사가 안 정해진 파일은 다시 추정
+  pendingFiles.forEach(pf => { if (!pf.vendorName) pf.vendorName = guessVendorFromFilename(pf.fileName); });
+  renderFileList();
+  renderAccountResult();
+  updateSettingsStatus();
+}
+
 async function handleSettingsFile(file) {
   if (!file) return;
+  if (/\.(xlsx|xls)$/i.test(file.name)) { handleAccountFile(file); return; }
   try {
     const text = await file.text();
     const list = parseSettingsText(text);
@@ -1124,15 +1139,7 @@ async function handleSettingsFile(file) {
       toast('설정 파일에서 입점사를 찾지 못했습니다');
       return;
     }
-    vendors = list;
-    _settingsLoaded = true;
-    setDirty(false);
-    renderVendors();
-    // 아직 입점사가 안 정해진 파일은 다시 추정
-    pendingFiles.forEach(pf => { if (!pf.vendorName) pf.vendorName = guessVendorFromFilename(pf.fileName); });
-    renderFileList();
-    renderAccountResult();
-    updateSettingsStatus();
+    applySettingsList(list);
     toast('설정 파일을 읽었습니다 · 입점사 ' + list.length + '개');
   } catch (e) {
     console.error(e);
@@ -1163,26 +1170,46 @@ function cleanCell(s) {
   return String(s == null ? '' : s).replace(/[|\r\n\t]/g, ' ').trim();
 }
 
-// 지금 화면의 입점사 + (계좌 파일에서 찾은) 계좌를 설정 파일로 내려받기
-function downloadSettings() {
+// 지금 화면의 입점사 + 계좌를 설정 엑셀 하나로 내려받기
+async function downloadSettings() {
+  if (typeof ExcelJS === 'undefined') {
+    toast('ExcelJS 라이브러리 로드 실패. 인터넷 연결 확인해주세요');
+    return;
+  }
   syncVendorsFromDOM();
   const list = vendors.filter(v => v.name);
-  const lines = [
-    '# 입점사 정산 설정 파일 (입점사 정산 검증 페이지용)',
-    '# 수수료율과 계좌가 들어 있어요. 깃허브나 단체 대화방에 올리지 말고 내 컴퓨터에만 보관하세요.',
-    '# 한 줄에 입점사 하나, 칸은 | 로 구분. # 으로 시작하는 줄은 설명이라 읽지 않아요.',
-    '# 입점사명 | 수수료율(%) | 검색어(쉼표로 구분) | 은행 | 계좌번호',
-    ''
-  ];
-  let withAcct = 0;
-  list.forEach(v => {
-    const acc = lookupAccount(v);
-    const bank = acc ? (acc.bank || '') : '';
-    const account = acc ? (acc.account || '') : '';
-    if (account) withAcct++;
-    lines.push([v.name, v.rate, v.aliases || '', bank, account].map(cleanCell).join(' | '));
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet('입점사');
+  const head = ['입점사명', '수수료율(%)', '검색어(쉼표로 구분)', '은행', '계좌번호', '예금주'];
+  const widths = [20, 12, 44, 14, 26, 14];
+  const thin = { style: 'thin', color: { argb: 'FFC9D1DD' } };
+  const box = { top: thin, bottom: thin, left: thin, right: thin };
+  head.forEach((h, i) => {
+    ws.getColumn(i + 1).width = widths[i];
+    const c = ws.getCell(1, i + 1);
+    c.value = h;
+    c.font = { name: '맑은 고딕', size: 11, bold: true, color: { argb: 'FFFFFFFF' } };
+    c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF223B65' } };
+    c.alignment = { horizontal: 'center', vertical: 'middle' };
+    c.border = box;
   });
-  const blob = new Blob(['﻿' + lines.join('\r\n') + '\r\n'], { type: 'text/plain;charset=utf-8' });
+  let withAcct = 0;
+  list.forEach((v, idx) => {
+    const acc = lookupAccount(v);
+    const vals = [v.name, v.rate, v.aliases || '', acc ? (acc.bank || '') : '', acc ? (acc.account || '') : '', acc ? (acc.holder || '') : ''];
+    if (vals[4]) withAcct++;
+    vals.forEach((val, i) => {
+      const c = ws.getCell(idx + 2, i + 1);
+      c.value = val;
+      c.font = { name: '맑은 고딕', size: 11 };
+      c.border = box;
+      if (i === 1) { c.numFmt = '0.0'; c.alignment = { horizontal: 'center' }; }
+      if (i === 4) c.numFmt = '@';
+    });
+  });
+  ws.views = [{ state: 'frozen', ySplit: 1 }];
+  const buffer = await wb.xlsx.writeBuffer();
+  const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -1209,7 +1236,8 @@ function syncVendorsFromDOM() {
       aliases: aliases.trim(),
       rate: isNaN(rate) ? 6.6 : rate,
       bank: prev.bank || '',
-      account: prev.account || ''
+      account: prev.account || '',
+      holder: prev.holder || ''
     });
   });
   vendors = collected;
@@ -1261,7 +1289,7 @@ function renderVendors() {
     row.className = 'vendor-row';
     row.innerHTML = `
       <input class="name-input" type="text" placeholder="입점사명" value="${escapeHtml(v.name)}" onchange="applyVendorEdits()">
-      <input class="alias-input" type="text" placeholder="예: 목동, 데코, MDECO" value="${escapeHtml(v.aliases || '')}" onchange="applyVendorEdits()">
+      <input class="alias-input" type="text" placeholder="파일 이름에 들어가는 줄임말 (쉼표로 구분)" value="${escapeHtml(v.aliases || '')}" onchange="applyVendorEdits()">
       <input class="rate-input" type="number" step="0.1" min="0" max="100" placeholder="0.0" value="${v.rate}" onchange="applyVendorEdits()">
       <button class="remove-btn" title="삭제" onclick="removeVendor(${idx})">×</button>
     `;
@@ -1303,10 +1331,27 @@ fileInput.addEventListener('change', e => {
   fileInput.value = '';
 });
 
-function handleFiles(files) {
+// 첫 15줄 안에 '계좌'와 '수수료' 제목이 있고 '주문번호'가 없으면 설정 엑셀로 본다
+async function isSettingsWorkbook(file) {
+  try {
+    const wb = XLSX.read(await file.arrayBuffer(), { type: 'array', sheetRows: 15 });
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: null, raw: false });
+    const text = rows.map(r => (r || []).join('|')).join('\n');
+    return /계좌/.test(text) && /수수료/.test(text) && !/주문번호/.test(text);
+  } catch (e) { return false; }
+}
+
+async function handleFiles(files) {
   const txt = files.find(f => /\.txt$/i.test(f.name));
   if (txt) handleSettingsFile(txt);
-  const xlsxFiles = files.filter(f => /\.(xlsx|xls)$/i.test(f.name));
+  let xlsxFiles = files.filter(f => /\.(xlsx|xls)$/i.test(f.name));
+  const salesFiles = [];
+  for (const f of xlsxFiles) {
+    if (await isSettingsWorkbook(f)) handleAccountFile(f);
+    else salesFiles.push(f);
+  }
+  if (salesFiles.length === 0 && xlsxFiles.length > 0) return;
+  xlsxFiles = salesFiles;
   if (xlsxFiles.length === 0) {
     if (!txt) toast('엑셀 파일(.xlsx) 또는 설정 파일(.txt)만 가능합니다');
     return;
@@ -1774,7 +1819,7 @@ function buildResultCard(r, idx) {
       <div class="value" data-summary="settlement">${fmtNum(eff.settlementEffective)}<span class="unit">원</span></div>
     </div>
     <div class="summary-cell">
-      <div class="label">수수료 / 제일무역 매출</div>
+      <div class="label">수수료 (몰 매출)</div>
       <div class="value" data-summary="commission">${fmtNum(eff.commissionEffective)}<span class="unit">원</span></div>
     </div>
   `;
@@ -2089,7 +2134,7 @@ function toggleFix(resultIdx, issueIdx) {
 // ============================================================
 let _acctRows = [];      // 시트 원본 행 (배열의 배열)
 let _acctHeaderRow = -1; // 헤더로 판단한 행 번호
-let _acctCols = { name: -1, bank: -1, account: -1, holder: -1 };
+let _acctCols = { name: -1, bank: -1, account: -1, holder: -1, rate: -1, alias: -1 };
 let _acctMap = {};       // 정규화된 업체명 -> { bank, account, holder, rawName }
 let _acctFileName = '';
 let _settleMonth = '';   // 정산 대상 월 'YYYY-MM' (비어 있으면 지난달)
@@ -2110,7 +2155,9 @@ const ACCT_KEYS = {
   name: /업체|입점|거래처|상호|회사|벤더|매장|공급|판매자/,
   bank: /은행/,
   account: /계좌/,
-  holder: /예금주|성명|이름/
+  holder: /예금주|성명|이름/,
+  rate: /수수료/,
+  alias: /검색어|별칭/
 };
 
 // 업체명 비교용 정규화: 괄호/법인격/공백/기호 제거
@@ -2143,8 +2190,11 @@ async function handleAccountFile(file) {
     detectAccountColumns();
     renderAccountMapping();
     buildAccountMap();
+    const n = applyVendorsFromAccountFile();
     renderAccountResult();
-    toast('계좌 파일을 읽었습니다 · ' + file.name);
+    toast(n > 0
+      ? '설정 파일을 읽었습니다 · 입점사 ' + n + '개 (수수료율·계좌)'
+      : '계좌 파일을 읽었습니다 · ' + file.name);
   } catch (e) {
     console.error(e);
     toast('계좌 파일을 읽지 못했습니다: ' + e.message);
@@ -2154,14 +2204,14 @@ async function handleAccountFile(file) {
 // 헤더 행과 각 열의 역할을 자동 추정
 function detectAccountColumns() {
   _acctHeaderRow = -1;
-  _acctCols = { name: -1, bank: -1, account: -1, holder: -1 };
+  _acctCols = { name: -1, bank: -1, account: -1, holder: -1, rate: -1, alias: -1 };
 
   const limit = Math.min(_acctRows.length, 15);
   let bestScore = 0;
 
   for (let i = 0; i < limit; i++) {
     const row = _acctRows[i] || [];
-    const found = { name: -1, bank: -1, account: -1, holder: -1 };
+    const found = { name: -1, bank: -1, account: -1, holder: -1, rate: -1, alias: -1 };
     row.forEach((cell, ci) => {
       const t = String(cell == null ? '' : cell);
       if (!t.trim()) return;
@@ -2169,7 +2219,9 @@ function detectAccountColumns() {
       if (ACCT_KEYS.account.test(t) && found.account < 0) found.account = ci;
       else if (ACCT_KEYS.bank.test(t) && found.bank < 0) found.bank = ci;
       if (ACCT_KEYS.holder.test(t) && found.holder < 0) found.holder = ci;
-      if (ACCT_KEYS.name.test(t) && found.name < 0) found.name = ci;
+      if (ACCT_KEYS.rate.test(t) && found.rate < 0) found.rate = ci;
+      else if (ACCT_KEYS.alias.test(t) && found.alias < 0) found.alias = ci;
+      else if (ACCT_KEYS.name.test(t) && found.name < 0) found.name = ci;
     });
     const score = ['name', 'bank', 'account', 'holder'].filter(k => found[k] >= 0).length;
     if (score > bestScore) {
@@ -2182,7 +2234,7 @@ function detectAccountColumns() {
   // 헤더를 못 찾으면 첫 행을 헤더로 두고 사용자가 직접 지정하게 한다
   if (bestScore < 2) {
     _acctHeaderRow = 0;
-    _acctCols = { name: -1, bank: -1, account: -1, holder: -1 };
+    _acctCols = { name: -1, bank: -1, account: -1, holder: -1, rate: -1, alias: -1 };
   }
 }
 
@@ -2218,7 +2270,9 @@ function renderAccountMapping() {
     { key: 'name', label: '업체명 열' },
     { key: 'bank', label: '은행 열' },
     { key: 'account', label: '계좌번호 열' },
-    { key: 'holder', label: '예금주 열 (선택)' }
+    { key: 'holder', label: '예금주 열 (선택)' },
+    { key: 'rate', label: '수수료율 열 (있으면)' },
+    { key: 'alias', label: '검색어 열 (있으면)' }
   ];
   let html = '';
   fields.forEach(f => {
@@ -2238,11 +2292,44 @@ function renderAccountMapping() {
   box.hidden = false;
 }
 
+// 계좌 엑셀에 수수료율 열이 있으면, 수수료율이 적힌 줄을 입점사 목록으로 사용
+function applyVendorsFromAccountFile() {
+  if (_acctCols.name < 0 || _acctCols.rate < 0) return 0;
+  const prevByName = {};
+  vendors.forEach(v => { if (v.name) prevByName[normName(v.name)] = v; });
+  const list = [];
+  const seen = {};
+  for (let i = _acctHeaderRow + 1; i < _acctRows.length; i++) {
+    const row = _acctRows[i];
+    if (!row) continue;
+    const name = acctCell(row, _acctCols.name);
+    let rate = parseRate(acctCell(row, _acctCols.rate));
+    if (!name || rate === null) continue; // 수수료율이 빈 줄은 입점사가 아닌 것으로 봄
+    if (rate > 0 && rate < 1) rate = Math.round(rate * 1000) / 10; // 0.066 처럼 적힌 경우
+    const key = normName(name);
+    if (seen[key]) continue;
+    seen[key] = true;
+    const prev = prevByName[key] || {};
+    list.push({
+      name,
+      rate,
+      aliases: (_acctCols.alias >= 0 ? acctCell(row, _acctCols.alias) : '') || prev.aliases || '',
+      bank: acctCell(row, _acctCols.bank),
+      account: acctCell(row, _acctCols.account),
+      holder: acctCell(row, _acctCols.holder)
+    });
+  }
+  if (list.length === 0) return 0;
+  applySettingsList(list);
+  return list.length;
+}
+
 function onAcctColChange() {
   document.querySelectorAll('[data-acct-col]').forEach(sel => {
     _acctCols[sel.dataset.acctCol] = parseInt(sel.value, 10);
   });
   buildAccountMap();
+  applyVendorsFromAccountFile();
   renderAccountResult();
 }
 
@@ -2270,7 +2357,7 @@ function buildAccountMap() {
 function lookupAccount(vendor) {
   if (!vendor || !vendor.name) return null;
   if (vendor.account) {
-    return { match: 'settings', bank: vendor.bank || '', account: vendor.account, holder: '', rawName: vendor.name };
+    return { match: 'settings', bank: vendor.bank || '', account: vendor.account, holder: vendor.holder || '', rawName: vendor.name };
   }
   const keys = Object.keys(_acctMap);
   if (keys.length === 0) return null;
@@ -2400,7 +2487,7 @@ function renderAccountResult() {
 })();
 
 // ============================================================
-// Settlement Excel export (전무님 양식)
+// Settlement Excel export (송금용 양식)
 // ============================================================
 async function exportSettlement() {
   if (typeof ExcelJS === 'undefined') {
@@ -2440,7 +2527,7 @@ async function exportSettlement() {
   const baseAlignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
   const rightAlignment = { horizontal: 'right', vertical: 'middle', wrapText: true };
 
-  // 업체명에 괄호가 있으면 괄호 직전에서 줄바꿈 (예: "목동데코(MDECO)" → "목동데코\n(MDECO)")
+  // 업체명에 괄호가 있으면 괄호 직전에서 줄바꿈 (예: "가나다(ABC)" → "가나다\n(ABC)")
   // 모든 셀을 세로 가운데 정렬하면 2줄짜리 행도 균형 있게 보임
   function wrapNameForCell(name) {
     if (!name) return name;
@@ -2484,7 +2571,7 @@ async function exportSettlement() {
   exportRows.sort((a, b) => b.settlement - a.settlement);
   const noAcctCount = exportRows.filter(x => !x.account).length;
 
-  // 1줄짜리는 엑셀 기본 높이 유지, 2줄짜리(목동데코 등)만 자동으로 조금 더 넓게
+  // 1줄짜리는 엑셀 기본 높이 유지, 2줄짜리만 자동으로 조금 더 넓게
   const multilineRowHeight = 32;
 
   // Data rows
@@ -2533,7 +2620,7 @@ async function exportSettlement() {
     cell.border = baseBorder;
   }
 
-  // 파일명: 제일무역_입점사정산_YY년M월분_MMDD.xlsx
+  // 파일명: 입점사정산_YY년M월분_MMDD.xlsx
   // 정산 대상 월 = 화면에서 고른 값 (기본값은 지난달), 뒤 4자리 = 오늘 날짜(MMDD)
   const now = new Date();
   const todayMM = String(now.getMonth() + 1).padStart(2, '0');
@@ -2542,7 +2629,7 @@ async function exportSettlement() {
   const picked = (_settleMonth || defaultSettleMonth()).split('-');
   const settleYY = picked[0].slice(2);
   const settleM = parseInt(picked[1], 10);
-  const filename = `제일무역_입점사정산_${settleYY}년${settleM}월분_${todayMM}${todayDD}.xlsx`;
+  const filename = `입점사정산_${settleYY}년${settleM}월분_${todayMM}${todayDD}.xlsx`;
 
   // Generate and download
   const buffer = await wb.xlsx.writeBuffer();
@@ -2635,7 +2722,7 @@ function toast(msg) {
   panel.addEventListener('drop', e => {
     const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
     if (!f) return;
-    if (!/\.txt$/i.test(f.name)) { toast('설정 파일(.txt)만 가능합니다'); return; }
+    if (!/\.(txt|xlsx|xls)$/i.test(f.name)) { toast('설정 파일(.xlsx 또는 .txt)만 가능합니다'); return; }
     handleSettingsFile(f);
   });
 })();
