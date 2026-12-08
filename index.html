@@ -779,7 +779,7 @@ function renderAll(){
   const cumCur=_yr.every(v=>v!=null)?_yr.reduce((a,b)=>a+b,0):null, cumPrev=_yp.every(v=>v!=null)?_yp.reduce((a,b)=>a+b,0):null;
   const cumLine = cumCur!=null ? `<div class="kcum"><span>1~${MM}월 누적</span><b>${won(cumCur)}원</b>${cumPrev?delta(cumCur,cumPrev).replace('</span>',' <small>전년 동기</small></span>'):''}</div>` : '';
   h+=`<div class="kpis">${kpi({label:'사이트 총 거래액', val:sales, state: sales==null?'na':'', prev:H(prevM).sales, prevY:H(prevY).sales, extra:cumLine, note:'위사 실결제 금액 합계 (예치금·할인 차감 후)'})}
-    ${kpi({label:'부자재몰 영업이익', val:mallProfit, state: mallProfit==null?'na':'', prev:H(prevM).mall, prevY:H(prevY).mall, note: mallProfit!=null?`영업이익률 <b>${pct(mallRate)}</b><br>PG 수수료 추정 반영`:''})}
+    ${kpi({label:'부자재몰 영업이익', val:mallProfit, state: mallProfit==null?'na':'', prev:H(prevM).mall, prevY:H(prevY).mall, note: mallProfit!=null?`영업이익률 <b>${pct(mallRate)}</b> (입점사 수수료 수익 대비)<br>PG 수수료 추정 반영`:''})}
     ${off?'':kpi({label:'제일리본 영업이익', val:rb.profit, state:ribbonState, prev:H(prevM).ribbon, prevY:H(prevY).ribbon, note:ribbonNote})}</div>`;
   // 한 줄 해석 (데이터로 자동 생성)
   const sen=[];
@@ -788,7 +788,7 @@ function renderAll(){
     const p=[]; if(dY!=null) p.push(`전년 동월 대비 ${Math.abs(dY*100).toFixed(1)}% ${dY>=0?'증가':'감소'}`); if(dM!=null) p.push(`전월 대비 ${Math.abs(dM*100).toFixed(1)}% ${dM>=0?'증가':'감소'}`);
     sen.push(`${MM}월 사이트 거래액은 <b>${won(sales)}원</b>으로 ${p.join(', ')}했습니다.`);
   }
-  if(mallProfit!=null) sen.push(`부자재몰 영업이익은 <b>${won(mallProfit)}원</b>(영업이익률 ${pct(mallRate)})입니다.`);
+  if(mallProfit!=null) sen.push(`부자재몰 영업이익은 <b>${won(mallProfit)}원</b>(입점사 수수료 수익 대비 영업이익률 ${pct(mallRate)})입니다.`);
   if(off){}
   else if(rb.profit==null && rb.logi==null) sen.push(`제일리본 영업이익은 3PL 청구서 대기로 산정 중입니다${CFG.롤당원가?` (매출총이익 ${won(rb.gross)}원)`:''}.`);
   else if(rb.profit!=null) sen.push(`제일리본 영업이익은 <b>${won(rb.profit)}원</b>입니다.`);
@@ -826,7 +826,7 @@ function renderAll(){
   const pr=v=>v==null?NA:won(v);
   const costItems=[['홍보문자·팩스',promo.total],['PG 수수료 (추정)',pg],['WISA 이용료',wf.ready?wf.total:null],['영업이익',mallProfit]];
   const COSTCOLOR={'홍보문자·팩스':'#6F87AB','PG 수수료 (추정)':'#A3B3CB','WISA 이용료':'#D5DDE8','영업이익':'#223B65'}; // 비용은 밝기 차이, 이익은 네이비
-  h+=`<section class="keep"><h2>입점사 수수료 수익 배분</h2><p class="desc">수수료 수익 = 비용 + 영업이익${mallRate!=null?` · 영업이익률 <b style="color:var(--navy)">${pct(mallRate)}</b>`:''}</p>
+  h+=`<section class="keep"><h2>입점사 수수료 수익 배분</h2><p class="desc">수수료 수익 = 비용 + 영업이익${mallRate!=null?` · 영업이익률(영업이익 ÷ 수수료 수익) <b style="color:var(--navy)">${pct(mallRate)}</b>`:''}</p>
     <div class="grid2"><div>${tbl('costTable','수익배분',['항목','금액','비중'], costItems.map(([k,v])=>[`<i style="display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;background:${COSTCOLOR[k]}"></i>${k}`,pr(v),v!=null&&settleFee?pct(v/settleFee):'']), ['입점사 수수료 수익', pr(settleFee), settleFee?'100%':''],[null,'num','num'])}</div>
     <div><div class="chartbox" style="height:170px"><canvas id="costChart" role="img" aria-label="입점사 수수료 수익 배분 도넛 차트"></canvas></div></div></div></section>`;
   h+=`<section class="keep"><h2>부자재몰 운영 손익</h2><p class="desc">단위: 원 · 자사상품(제일리본) 제외</p>
@@ -837,7 +837,7 @@ function renderAll(){
       ['PG 결제 수수료', pg==null?NA:won(pg)+'<span class="badge">추정</span>', pay?'카드 + 무통장':''],
       ['WISA 서비스 이용료', wf.ready?won(wf.total):NA, wf.ready?'월 환산':''],
       R_(['비용 소계', pr(mallCost), ''],'sub'),
-      R_(['부자재몰 운영 영업이익', pr(mallProfit), mallRate!=null?'영업이익률 '+pct(mallRate):''],'summary-row')
+      R_(['부자재몰 운영 영업이익', pr(mallProfit), mallRate!=null?'영업이익률 '+pct(mallRate)+' (수수료 수익 대비)':''],'summary-row')
     ],null,[null,'num','l'])}</section>`;
 
 
