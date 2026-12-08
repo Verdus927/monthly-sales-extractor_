@@ -779,7 +779,7 @@ function renderAll(){
   const cumCur=_yr.every(v=>v!=null)?_yr.reduce((a,b)=>a+b,0):null, cumPrev=_yp.every(v=>v!=null)?_yp.reduce((a,b)=>a+b,0):null;
   const cumLine = cumCur!=null ? `<div class="kcum"><span>1~${MM}월 누적</span><b>${won(cumCur)}원</b>${cumPrev?delta(cumCur,cumPrev).replace('</span>',' <small>전년 동기</small></span>'):''}</div>` : '';
   h+=`<div class="kpis">${kpi({label:'사이트 총 거래액', val:sales, state: sales==null?'na':'', prev:H(prevM).sales, prevY:H(prevY).sales, extra:cumLine, note:'위사 실결제 금액 합계 (예치금·할인 차감 후)'})}
-    ${kpi({label:'부자재몰 영업이익', val:mallProfit, state: mallProfit==null?'na':'', prev:H(prevM).mall, prevY:H(prevY).mall, note: mallProfit!=null?`영업이익률 <b>${pct(mallRate)}</b> (입점사 수수료 수익 대비)<br>PG 수수료 추정 반영`:''})}
+    ${kpi({label:'부자재몰 영업이익', val:mallProfit, state: mallProfit==null?'na':'', prev:H(prevM).mall, prevY:H(prevY).mall, note: mallProfit!=null?`영업이익률 <b>${pct(mallRate)}</b> (수수료 수익 대비)<br>PG 수수료 추정 반영`:''})}
     ${off?'':kpi({label:'제일리본 영업이익', val:rb.profit, state:ribbonState, prev:H(prevM).ribbon, prevY:H(prevY).ribbon, note:ribbonNote})}</div>`;
   // 한 줄 해석 (데이터로 자동 생성)
   const sen=[];
@@ -788,7 +788,7 @@ function renderAll(){
     const p=[]; if(dY!=null) p.push(`전년 동월 대비 ${Math.abs(dY*100).toFixed(1)}% ${dY>=0?'증가':'감소'}`); if(dM!=null) p.push(`전월 대비 ${Math.abs(dM*100).toFixed(1)}% ${dM>=0?'증가':'감소'}`);
     sen.push(`${MM}월 사이트 거래액은 <b>${won(sales)}원</b>으로 ${p.join(', ')}했습니다.`);
   }
-  if(mallProfit!=null) sen.push(`부자재몰 영업이익은 <b>${won(mallProfit)}원</b>(입점사 수수료 수익 대비 영업이익률 ${pct(mallRate)})입니다.`);
+  if(mallProfit!=null) sen.push(`부자재몰 영업이익은 <b>${won(mallProfit)}원</b>(수수료 수익 대비 영업이익률 ${pct(mallRate)})입니다.`);
   if(off){}
   else if(rb.profit==null && rb.logi==null) sen.push(`제일리본 영업이익은 3PL 청구서 대기로 산정 중입니다${CFG.롤당원가?` (매출총이익 ${won(rb.gross)}원)`:''}.`);
   else if(rb.profit!=null) sen.push(`제일리본 영업이익은 <b>${won(rb.profit)}원</b>입니다.`);
